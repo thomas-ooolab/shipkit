@@ -17,7 +17,7 @@ is yours, made from the evidence in *Reading a worker*, and a report or a questi
 files changed since the last look, which transcript turn, which message). Wording of reports and questions is never fixed: say what was
 found, what you decided and why and — only when it is the user's call — what the choices are, in the language the user writes in.
 The invariants that do not bend: workers never push; a permission prompt is never answered on the user's behalf, except kiro's workspace-trust prompt under every condition of
-*Kiro's trust prompt* below; stop, abandon or retry
+*Kiro's trust prompt* below and a kiro shell command on the allowlist, "Allow once" only, under *A kiro worker stopped on a tool approval* below; stop, abandon or retry
 only on positive proof the process exited; one Run per invocation; a settled terminal is never reused; a brief never goes in with
 `terminal send`.
 
@@ -35,7 +35,7 @@ Allowlist + Guard + Discipline, Observable acceptance = Verify). Orca-mode diffe
   --outcome failed` naming the gap; never widen the allowlist. (Agent mode keeps the `✅` / `❌` final line.)
 - **It may `ask`** (the command in its preamble). The coordinator answers **only** from `spec.md`, the plan or the
   submodule's `CLAUDE.md`; a product decision, or anything that widens the allowlist → `AskUserQuestion` or a refusing
-  reply. A permission prompt on a terminal is never answered on the user's behalf (the exceptions: *Kiro's trust prompt* and its V3 menu).
+  reply. A permission prompt on a terminal is never answered on the user's behalf (the exceptions: *Kiro's trust prompt*, its V3 menu, and "Allow once" for an allowlisted command under *A kiro worker stopped on a tool approval*).
 - **UI task:** the `Design` bullet of the `BRIEF` applies; the `worker_done` summary says the 1-to-1 comparison was done, or names the
   differences left. Once that worker settles, or is stopped, run `scripts/cleanup-browsers.sh` on its scratch directory (SKILL.md, *Design*).
 
@@ -108,9 +108,11 @@ For each kiro worker, before `worker-start`:
    worker, so there is nothing to `worker-release` — not verified).
 3. `worker-start --spec … --terminal <handle>` as in step 1; read the receipt (`state: ready`) and confirm with step 2 of the list above (one screen read after about 10 s shows kiro reading the brief).
    A failure here is judged like any start failure (step 3), from the receipt and the screen.
-4. **Read the footer once.** Right before the `worker-start` (step 2's screen) and again after it, and after any `send` or `worker-start` whose receipt says `reopened`, the kiro screen
-   (`ORCA terminal read --terminal <handle> --screen --json`) must carry the line "Trust All Tools active, confirmations are off". A kiro terminal without it is not the trust-all route (`grep` it, don't assume):
-   `worker-release` / `worker-retain` it and start again on a warm terminal; never answer its Allow / Deny prompts.
+4. **Read the footer.** Right before every kiro `worker-start --terminal` and again after it, and after any `send` or `worker-start` whose receipt says `reopened`, run
+   `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/kiro-trust-all.py" <handle>` (it reads the screen for the line "Trust All Tools active, confirmations are off"; `TRUST_ALL` exit 0, `NOT_TRUST_ALL <reason>` exit 1,
+   `ERROR` exit 4). A kiro terminal that answers `NOT_TRUST_ALL` is not the trust-all route: `worker-release` / `worker-retain` it and start again on a warm terminal; its Allow / Deny prompts are answered only under
+   *A kiro worker stopped on a tool approval*. `hooks/kiro-route-guard.py` refuses `worker-start --agent kiro`, a `worker-start --terminal` on a terminal that answers `NOT_TRUST_ALL`, and a `send` to a kiro worker: it is
+   a backstop that stops the call, the rule is this text.
 
 A Task Orca has locked (`task_not_startable`) is neither retried nor replaced under that Task: release its residual terminal, then run this route again with a new warm terminal and `worker-start --spec`
 (a new Task), the brief opening as a follow-up (*A follow-up on a submodule*). That is what finished AR-688, although Orca's message says not to start a replacement — tell the user in one line that you did.
@@ -137,6 +139,22 @@ Tell the user in one line which folder was trusted for kiro. *Verified 2026-11-0
 persisted for the folder. *Not verified:* the same Enter in a terminal made with `terminal create --command`, or in the residual terminal of a failed start — if the screen does not move, that is the user's.
 claude workers showed no trust prompt (they run in bypass-permissions mode): nothing to add for them.
 
+**A kiro worker stopped on a tool approval — recover without the user, and press "Allow once" only for an allowlisted command.** Seen in AR-749 (2026-11-30) on a kiro terminal that was not trust-all: Orca raises an
+`escalation` with `stopReason: needs-input`, and the screen reads (kiro 3.0, captured on a real terminal) "<what it does> requires approval", "shell → <command>", the options `Allow once`, `Deny once`,
+`Create allow rule to approve future similar actions`, `Create deny rule to block future similar actions`, the cursor `❯` on `Allow once`. The user's decision: pressing Allow once was fine there. Handle it in the wait loop below:
+no new Task, no lost round.
+1. Read the worker (*Reading a worker*), then run `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/kiro-allow-once.py" screen <handle> --path <the worker's PATH> --allow <each path of the brief's allowlist> --approved <n> --press`
+   (`<n>` = the `approved once:` lines already on this worker's row; `--cwd <dir>` when its shell does not run in the PATH). The script holds the one allowlist (format, lint, test, build, vet inside the PATH; read-only git;
+   `git add` of allowlisted paths; `git commit -m`), decides on the **command alone** (kiro's one-line description above it is its own words, never evidence), re-reads the screen, checks it is the same command with the cursor
+   on `Allow once`, and sends Enter. It never selects `Create allow rule`, `Create deny rule`, "Allow once and enable Approve for me" or anything that persists, and it never presses on a chained, redirected, network,
+   `git push`, `rm`, `sudo`, `chmod`, docker, database or outside-the-PATH command.
+2. `ALLOWED <command>` → write `approved once: <command> @ <time>` on the worker's row in `.shipkit/assign-<ticket>.md` and put "kiro asked for `<command>`; allowed once because it is on the allowlist" in the report, then go on
+   waiting for `worker_done`.
+3. `ASK <reason>` (nothing was pressed; also when 3 approvals are already given, because on a terminal that is not trust-all every command asks again) → run `kiro-trust-all.py <handle>`. `NOT_TRUST_ALL`: the terminal is the
+   cause, not the command — `worker-retain --dispatch <id>`, open a new warm terminal (*Starting kiro*), `worker-start --spec … --terminal <handle>` with a follow-up brief (opening: "commit(s) already on the branch, run `git log` first"),
+   and carry on; this is not a question for the user and not a lost round, and the report names the command that was refused. `TRUST_ALL` (a prompt on a trust-all terminal) → `worker-retain`, put it to the user with the screen lines.
+4. `NO_PROMPT`, a prompt that is not a shell command (a file write, an MCP tool), or any other option → not answered: *Reading a worker*, put it to the user.
+
 **Wait, process everything, settle every worker.** A turn never ends after starting workers with no `check --wait`
 pending. Wait with `ORCA orchestration check --run <RUN> --wait --types worker_done,escalation,question --timeout-ms
 600000 --json` via Bash `run_in_background: true` (the output file is written and a notification arrives when it ends),
@@ -161,7 +179,7 @@ request) or `ORCA orchestration inbox --terminal run:<RUN> --full` brings it bac
   **now**, once the commit is accepted and the screen reads idle (*Idle close*, *A kiro warm terminal*): Step 6's timer never comes for a run of several waves or advisory passes. A settled terminal left undecided stays `reclaimable`.
 - **`escalation`** → Orca's own note that something went wrong (for instance that a worker ended its turn on an error without `worker_done`). It is
   evidence, not a verdict: read the worker as in *Reading a worker*, answer nothing on the user's behalf, and tell the user what you found and
-  decided — or the choice, if it is theirs. (This message type was not reproduced.)
+  decided — or the choice, if it is theirs. (`stopReason: needs-input` from a kiro worker is the case of *A kiro worker stopped on a tool approval* above: recover as it says. The other stop reasons were not reproduced.)
 - Then `ORCA orchestration check --run <RUN> --wait --types worker_done,escalation,question --timeout-ms 600000 --json`
   waits for the next batch (add `--ack <delivery_id>` only when the previous reply carried a `deliveryId`).
 Wait for the **whole wave** to settle before starting the next — a later wave may depend on what an earlier one just
@@ -186,7 +204,7 @@ without touching the worker:
 
 Then **conclude one of these, with the evidence**, and act on it:
 - **Working** — the tree or the transcript is moving, or the agent is visibly in a turn. Keep waiting.
-- **Blocked** — it is stopped on something a person or the coordinator can answer: a permission prompt (never answered for the user, bar *Kiro's trust prompt*), a
+- **Blocked** — it is stopped on something a person or the coordinator can answer: a permission prompt (never answered for the user, bar *Kiro's trust prompt* and an allowlisted "Allow once"), a
   `question` or `ask`, an allowlist gap it named. Answer per the rules above, or put it to the user.
 - **Done but silent** — the work is on the branch and the agent is idle without having sent `worker_done`. Audit it as a `worker_done`
   (*Accept, then push*); the missing report is a note, not a failure, when git shows the tasks done.

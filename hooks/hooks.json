@@ -40,6 +40,16 @@
             "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/worktree-delete-guard.py\""
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kiro-route-guard.py\"",
+            "timeout": 60
+          }
+        ]
       }
     ],
     "SessionStart": [

@@ -18,6 +18,9 @@ run "weekend-guard hook"                python3 -I hooks/weekend-guard.py --self
 run "pr-branch-guard hook"               python3 -I hooks/pr-branch-guard.py --self-test
 run "after-hours-push-guard hook"       python3 -I hooks/after-hours-push-guard.py --self-test
 run "worktree-delete-guard hook"        python3 -I hooks/worktree-delete-guard.py --self-test
+run "kiro-route-guard hook"             python3 -I hooks/kiro-route-guard.py --self-test
+run "kiro-trust-all.py"                 python3 -I scripts/kiro-trust-all.py --self-test
+run "kiro-allow-once.py"                python3 -I scripts/kiro-allow-once.py --self-test
 run "hooks.json is valid JSON"         python3 -I -c "import json; json.load(open('hooks/hooks.json'))"
 run "jira-comment.py"                   python3 -I scripts/jira-comment.py --self-test
 run "review-delta.py"                   python3 -I scripts/review-delta.py --self-test

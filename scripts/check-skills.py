@@ -151,6 +151,13 @@ def reuse_lint(orca_mode, skill):
     out += [f"skills/assign/{n} still says '{w}'" for n, t in (("orca-mode.md", orca_mode), ("SKILL.md", skill)) for w in ("Reuse before create", "Reuse is tried", "reuse refused", "Kiro terminals only") if w in t]
     return out + ([] if "A settled terminal is never reused" in skill else ["skills/assign/SKILL.md lost 'A settled terminal is never reused' in the gotcha"])
 
+KIRO_ROUTE_TEXT = ("A follow-up for a kiro worker is never sent with", "kiro-trust-all.py", "kiro-allow-once.py", "kiro-route-guard.py", "A kiro worker stopped on a tool approval")
+
+def kiro_route_lint(orca_mode):
+    """orca-mode.md must keep the kiro route: no `send` follow-up to a kiro worker, the trust-all footer read before each kiro start, the Allow-once recovery (AR-749); the hook and scripts it names must exist."""
+    out = [f"skills/assign/orca-mode.md lost '{w}'" for w in KIRO_ROUTE_TEXT if w not in orca_mode]
+    return out + [f"{p} is named in skills/assign/orca-mode.md but missing" for p in ("hooks/kiro-route-guard.py", "scripts/kiro-trust-all.py", "scripts/kiro-allow-once.py") if not (ROOT / p).exists()]
+
 REVIEW_LOOP_RULES = ("Severity stop", "one** `/assign` pass", "sweep the PR's diff", "goes in the PR description", "ignores everything else in the message",
                      "shipkit:decisions:start", "shipkit:focus:start", "Answered ledger first", "UNVERIFIABLE", "full review <links>", "only at a decision point",
                      "not a stall", "--per-pr", "per_pr_file_threshold", "never two in a row", "Full-review gate", "max_unreviewed_code_lines", "Nothing changed → no post")
@@ -210,6 +217,7 @@ def self_test():
     assert transport_lint(gate) == [] and len(transport_lint("")) == 5 and transport_lint(gate.replace("forbidden for dispatch", "")) != []
     ok_o, ok_s = "A settled terminal is never reused. previous=<old handle>. asks to \"reuse\" a worker. `Idle close:` line", "A settled terminal is never reused"
     assert reuse_lint(ok_o, ok_s) == [] and len(reuse_lint("", "")) == 5 and reuse_lint(ok_o + " Reuse before create", ok_s) != [] and reuse_lint(ok_o, "") != []
+    assert kiro_route_lint(" ".join(KIRO_ROUTE_TEXT)) == [] and len(kiro_route_lint("")) == len(KIRO_ROUTE_TEXT) and kiro_route_lint(" ".join(KIRO_ROUTE_TEXT[1:])) != []
     assert review_loop_lint(" ".join(REVIEW_LOOP_RULES), {"waiter": {"default_timeout_minutes": 20}}) == []
     assert len(review_loop_lint("", {})) == len(REVIEW_LOOP_RULES) + 1 and review_loop_lint(" ".join(REVIEW_LOOP_RULES), {"waiter": {"default_timeout_minutes": 10}}) != []
     assert report_style_lint("---\n---\n# t\n\n" + REPORT_STYLE_MARK + "\n> x") == [] and report_style_lint("# t\nbody") != []
@@ -259,6 +267,7 @@ def main():
     lost = borrowed_lint(texts) + scoped_lint(texts) + premise_lint(texts) + transport_lint(texts.get("skills/assign/SKILL.md", ""))
     lost += review_loop_lint("\n".join((ROOT / "skills/pr" / n).read_text() for n in ("review-loop.md", "decisions-block.md", "per-pr-review.md", "SKILL.md")), json.loads((ROOT / "skills/pr/config.json").read_text()))
     lost += reuse_lint((ROOT / "skills/assign/orca-mode.md").read_text(), texts.get("skills/assign/SKILL.md", ""))
+    lost += kiro_route_lint((ROOT / "skills/assign/orca-mode.md").read_text())
     for f in sorted((ROOT / "output-styles").glob("*.md")):
         lost += [f"{f.relative_to(ROOT)}: {o}" for o in output_style_lint(f.read_text())]
     for o in lost:
