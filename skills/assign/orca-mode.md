@@ -57,6 +57,12 @@ a normal `worker-start --agent <AGENT>` below, on a new terminal. What the new w
 - The old terminal is not `working` (a second agent never goes on a `PATH` an agent is still working in: wait for its `worker_done` first). A
   settled `✅` one is `worker-release`d when the new worker starts (its idle close is moot); a `❌` one stays `worker-retain`ed for the user.
 - A terminal recorded `unassigned` (a start that never reached a brief) holds no work: `worker-release` it, it is not handed to another submodule.
+- **A follow-up for a kiro worker is never sent with `ORCA orchestration send --to dispatch:<id>`, nor with any `send` whose receipt says `reopened`.** Orca's generic guide (`ORCA skills get orchestration`)
+  says `send` works "in any state: a working worker gets it when its current turn ends; a finished or closed one gets it as a follow-up Task" — **for kiro this sentence does not apply here.** Orca
+  then opens its own terminal (new dispatch, new task, new handle, titled `kiro-cli`) without `--trust-all-tools`; the warm terminal of the first worker is gone from `terminal list`, and kiro stops on its first
+  shell command with an Allow once / Deny once prompt (AR-749, 2026-11-30: `escalation`, `stopReason: needs-input`, a round lost; the coordinator had read Orca's guide just before and followed it). The route is
+  the one above: a new warm terminal (*Starting kiro*, `--trust-all-tools` in its command, trust prompt as below), then `worker-start --spec … --terminal <handle>`, the brief opening as a follow-up. A claude worker
+  gets its follow-up the same way (a new `worker-start`), so the state file has the `run` / `task` / `dispatch` of every worker.
 
 **The user asks to "reuse" a worker or terminal** ("reuse worker", "use the same terminal"): say once, in their language, that Orca refuses it for a
 settled worker and the work continues in a new worker, then start that worker as above — never call `--terminal` to show it. Edits an old worker
@@ -102,6 +108,9 @@ For each kiro worker, before `worker-start`:
    worker, so there is nothing to `worker-release` — not verified).
 3. `worker-start --spec … --terminal <handle>` as in step 1; read the receipt (`state: ready`) and confirm with step 2 of the list above (one screen read after about 10 s shows kiro reading the brief).
    A failure here is judged like any start failure (step 3), from the receipt and the screen.
+4. **Read the footer once.** Right before the `worker-start` (step 2's screen) and again after it, and after any `send` or `worker-start` whose receipt says `reopened`, the kiro screen
+   (`ORCA terminal read --terminal <handle> --screen --json`) must carry the line "Trust All Tools active, confirmations are off". A kiro terminal without it is not the trust-all route (`grep` it, don't assume):
+   `worker-release` / `worker-retain` it and start again on a warm terminal; never answer its Allow / Deny prompts.
 
 A Task Orca has locked (`task_not_startable`) is neither retried nor replaced under that Task: release its residual terminal, then run this route again with a new warm terminal and `worker-start --spec`
 (a new Task), the brief opening as a follow-up (*A follow-up on a submodule*). That is what finished AR-688, although Orca's message says not to start a replacement — tell the user in one line that you did.
