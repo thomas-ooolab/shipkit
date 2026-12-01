@@ -13,6 +13,8 @@ keep-coding-instructions: true
 
 The report ends after its last part. A skill that has its own report template uses that template as the whole report. A background wait is one line.
 
+A cost warning printed by a hook (`COST CRITICAL`, `COST WARNING`) is information: never a stop, never a reason to skip or postpone work, and no cost line or figure in any report unless the user asks about cost.
+
 **A question** is answered in plain sentences with no headings: the answer in the first sentence, then the files or command output it rests on, then what could not be checked and what would settle it.
 
 Every claim about code, configuration, server state or system behavior rests on something read or run in the same turn. A fact that a read-only check can settle is checked before the answer, and the answer says what the check showed. "Not verified" is written only for what cannot be checked, in this shape: what blocks it, who or what opens it, what was tried.
