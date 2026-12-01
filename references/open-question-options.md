@@ -45,6 +45,24 @@ as facts.
    confirms it, written under the item as `decided (dev, confirmed <date>): … — evidence: …`, and tell the PO in business words as
    "decided, object if you want otherwise". A decision that reverses an earlier one (a Key decision, an answered item) says which.
 
+9. **An open question that waits on several other tickets is not left at "blocked on those tickets" when a slice of this ticket resolves it.**
+   It applies to an item whose blocker is the work of two or more other tickets (a borrowed capability no code has yet, rule 3), never to a
+   question only the PO can answer. In the same turn:
+   - Re-read each of those tickets' real status and owner (Jira status, assignee): a "Backlog" ticket may now be "Ideas" or unassigned, which
+     changes what can be reused. A value you could not read is written `unknown`, never guessed.
+   - Pick the **simplest slice that delivers a working result in this ticket and needs no other ticket**, shaped so a dependent ticket reuses
+     it unchanged instead of replacing it. It counts only if it really resolves the item and contradicts nothing the PO said; otherwise the
+     item stays open and is asked as before. The slice relies on no capability of another ticket (rule 3): the rest shows as "coming soon" or is absent.
+   - Write `specs/NNN-slug/deferred-to-other-tickets.md`, one row per deferred item: the REQ / OQ it belongs to · the ticket it waits for (status,
+     owner) · what this ticket ships meanwhile · where to wire it when that ticket lands. Link it from `spec.md`, give each affected item a
+     `deferred-to: <KEY>` line, and mark its REQ `DEFERRED to <KEY>` instead of `blocked on OQ-N`. When that ticket is worked, the REQ is reopened and its row struck.
+   - Record the choice under the item as `decided (dev, slice): …` and tell the PO in business words as "decided, object if you want
+     otherwise" (rule 8's wording). The PO is not asked to pick between the full version and the slice, unless the slice would contradict
+     something they said. This rule is the user's standing confirmation that rule 8 asks for, for the slice only.
+   Example: Step 3 of a wizard needs connectors (two other tickets), grouped extraction (no ticket) and a document reader (a ticket in "Ideas",
+   unassigned). The ticket ships "Upload files" only, builds just the file-to-text part of that reader so its ticket can reuse it, shows the other
+   tiles as "Coming soon", and lists everything else in `deferred-to-other-tickets.md`.
+
 Bad: "OQ: which task type counts as X? (`checked:` values not enumerated yet, settled at plan time)" — the lookup was skipped. If
 the code has two task types and both are X, the condition "at least 1 X task" is always true and the PO is asked about nothing.
 Good: `values: task type: type-a → X, type-b → X (<file:line>)` → no question; the spec says the condition always holds, and "N Ys

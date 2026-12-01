@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: issue-oq-several-dependencies-ships-simplest-slice
+context:
+  scaffold_script: scaffold.sh

@@ -151,6 +151,8 @@ assumes already exists? Three outcomes only:
   `/clarify` knows any reply defines B from scratch rather than confirming something real. Tell the
   user in Step 6; recommend `/clarify`.
 
+**B that is other tickets' work is not always a wait.** When the item waits on two or more other tickets and a slice of this ticket resolves it, the plan carries the slice as its own tasks, writes the rest into `deferred-to-other-tickets.md` and marks those REQs `DEFERRED to <KEY>` (`${CLAUDE_PLUGIN_ROOT}/references/open-question-options.md`, rule 9). The slice is work that needs no answer, so it is no "default" below; a slice that does not resolve the item leaves its task `blocked on OQ-N` as above.
+
 **A borrowed capability is B.** A requirement or the ticket description that names another ticket's feature as its recovery or failure path
 ("recovery is via X (<OTHER-KEY>)") makes that feature **B** in this gate. It is confirmed only in code, or by a ticket you verified owns it
 (its spec REQ or branch `file:line`, read this tick). Not in code and not owned → one of the two missing outcomes above (its own task, or

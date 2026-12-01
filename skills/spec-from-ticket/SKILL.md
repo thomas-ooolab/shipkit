@@ -165,7 +165,9 @@ the thing it leans on is actually built yet. For every AC/requirement candidate:
    above, do not spec C as if B exists. Either sequence B as its own prerequisite requirement, or — if
    B's shape is a business decision, not just missing code — leave C blocked on the `open-question.md`
    item and say so in Requirements (`REQ-NNN — blocked on OQ-N: {B}`). Never assume "B is
-   probably fine" and spec C on top of it.
+   probably fine" and spec C on top of it. **Exception:** when the item waits on two or more *other tickets* and a slice of this ticket
+   resolves it, the slice is specced, not the wait (`${CLAUDE_PLUGIN_ROOT}/references/open-question-options.md`, rule 9: re-read those tickets'
+   status first, `deferred-to-other-tickets.md`, `DEFERRED to <KEY>`, a decided line the PO can object to). A slice that does not resolve it leaves the item blocked as above.
 6. **Premise check on every question that splits on a classification** — a type, kind, status, role or plan; "which type counts as
    X"; "only with at least 1 Y"; "N Xs and M Ys". List the real values in the code (enum, constants, distinct values), put each on a
    side of the split by what the code does with it, and carry the result in the item's `values:` line
