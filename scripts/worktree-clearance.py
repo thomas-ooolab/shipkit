@@ -22,10 +22,13 @@ that `modules` directory; then `git worktree remove` / `orca worktree rm` works 
 override: the user commits, pushes or discards it). Afterwards the submodule directories (deinitialized now or earlier) may still hold untracked files that `git worktree remove`
 refuses: one byte-identical to the file at the same path in the primary checkout (e.g. `.env.local` worktree bootstrap copied in) loses nothing and is deleted by `prepare`, no question; any
 other (differs, or has no twin) → exit 3, listed on stderr, kept, the user decides. A worktree with no submodule repository and no such file → exit 0, nothing to do. `check` lists the same repositories. A primary checkout → exit 2, untouched.
+`check` also prints `ledger_open`: each Run / Wave block of an `assign-*.md` that says `running` and has no `result:` line (the ledger `skills/assign/SKILL.md` Step 6 describes), with the
+`run=` id it names and `live_workers` — how many workers of that run Orca still reports as live (`orca orchestration worker-list --run`; null when the run or Orca could not be read). An
+entry with `live_workers: 0` is a stale line: the work is over and the coordinator forgot to close the line, so it is no evidence that the ticket is in progress (AR-749).
 Clearances live in `$SHIPKIT_CLEARANCE_DIR`, default `~/.claude/shipkit/worktree-clearance/`.
 Exit: 0 ok · 2 usage, no such worktree or (prepare) not a linked worktree · 3 refused (git changes, no --user-approved; prepare: a submodule holds something) · 4 no fresh clearance (valid, prepare).
 """
-import filecmp, hashlib, json, os, shutil, subprocess, sys, tempfile, time
+import filecmp, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 TTL = 30 * 60
@@ -95,6 +98,43 @@ def clear_leftovers(wt, report=False):
     return kept
 
 
+HEAD = re.compile(r"^\s*(Run|Wave)\s+\d+")
+DONE_STATES = {"succeeded", "failed", "cancelled", "canceled", "abandoned", "released", "completed"}
+
+
+def live_workers(run):
+    """Workers of an Orca run that are not finished; None when the run or Orca cannot be read."""
+    if not run:
+        return None
+    exe = os.environ.get("ORCA_CLI_COMMAND") or ("orca-dev" if os.environ.get("ORCA_DEV_REPO_ROOT") else "orca-ide" if sys.platform.startswith("linux") else "orca")
+    try:
+        d = json.loads(subprocess.run([exe, "orchestration", "worker-list", "--run", run, "--json"], capture_output=True, text=True, timeout=30).stdout)
+        return sum(1 for w in d["result"]["workers"] if w.get("state") not in DONE_STATES or w.get("terminalState") == "active") if d.get("ok") else None
+    except Exception:  # missing binary, timeout, output that is not JSON
+        return None
+
+
+def ledger_open(ship):
+    """Run / Wave blocks of each assign-*.md that say `running` and carry no `result:` line."""
+    out = []
+    for f in sorted(ship.glob("assign-*.md")):
+        if f.name.startswith("assign-failure-"):
+            continue
+        blocks, cur = [], None
+        for n, l in enumerate(f.read_text(errors="replace").splitlines(), 1):
+            if HEAD.match(l):
+                cur = {"line": n, "text": l.strip()[:160], "body": []}
+                blocks.append(cur)
+            if cur is not None:
+                cur["body"].append(l)
+        for b in blocks:
+            body = [l for l in b["body"] if not l.strip().startswith("agent:")]
+            if any(re.search(r"\brunning\b", l) for l in body) and not any(l.strip().startswith("result:") for l in b["body"]):
+                m = re.search(r"\brun=(run_\w+)", "\n".join(b["body"]))
+                out.append({"file": f.name, "line": b["line"], "text": b["text"], "run": m.group(1) if m else None, "live_workers": live_workers(m.group(1) if m else None)})
+    return out
+
+
 def facts(worktree):
     wt = Path(worktree).resolve()
     repos = [repo_facts(wt)] + [repo_facts(p) for p in submodule_paths(wt)]
@@ -116,6 +156,7 @@ def facts(worktree):
     else:
         ticket_state = "none"
     return {"path": str(wt), "repos": repos, "git_changes": any(r["dirty"] or r["unpushed"] for r in repos), "ticket_state": ticket_state,
+            "ledger_open": ledger_open(ship) if ship.is_dir() else [],
             "shipkit": {"exists": ship.is_dir(), "pipelines": pipelines, "other_state_files": others,
                         "unrecognized_files": [n for n in names if n not in POINTERS and n not in others and not n.startswith("pipeline-")]}}
 
@@ -381,6 +422,26 @@ def self_test():
         assert main(["prepare", str(w)]) == 3 and (sub / ".env.local").is_symlink()
         assert main(["grant", str(wt), "--user-approved"]) == 0 and main(["prepare", str(wt)]) == 0 and wt.exists()   # no submodule: nothing to do
         assert main(["grant", str(main_repo), "--user-approved"]) == 0 and main(["prepare", str(main_repo)]) == 2     # a primary checkout is never touched
+        # --- ledger_open: a Run block that says running with no result: line, and whether Orca still has a live worker for it
+        stub = base / "orca-stub"
+        stub.write_text("#!/usr/bin/env bash\necho \"$STUB_REPLY\"\n"); stub.chmod(0o755)
+        os.environ["ORCA_CLI_COMMAND"] = str(stub)
+        ledger = wt / ".shipkit" / "assign-adhoc.md"
+        ledger.write_text("transport: orca (worktree w)\n# Assign state\nRun 7 (fix) run=run_a1 ... running\n  result: worker_done succeeded, commit abc, terminal closed (accepted)\n"
+                          "Run 8 (PR review nit F-03, run=run_b2) ... running\n  agent: kiro — measured 14:51\n"
+                          "Wave 1: sub-a  ✅ 1/1 tasks  run=run_c3\n")
+        os.environ["STUB_REPLY"] = '{"ok":true,"result":{"workers":[{"state":"succeeded","terminalState":"retained"}]}}'
+        lo = facts(wt)["ledger_open"]
+        assert [(e["line"], e["run"], e["live_workers"]) for e in lo] == [(5, "run_b2", 0)], lo            # only Run 8: Run 7 has result:, Wave 1 never says running
+        os.environ["STUB_REPLY"] = '{"ok":true,"result":{"workers":[{"state":"running","terminalState":"active"}]}}'
+        assert facts(wt)["ledger_open"][0]["live_workers"] == 1                                              # a live worker: the line is true
+        os.environ["STUB_REPLY"] = "not json"
+        assert facts(wt)["ledger_open"][0]["live_workers"] is None                                           # unreadable: never guessed
+        ledger.write_text("Run 8 (x) ... running\n")
+        assert facts(wt)["ledger_open"][0]["run"] is None and facts(wt)["ledger_open"][0]["live_workers"] is None
+        ledger.write_text("Run 8 (x) run=run_b2 ... running\n  result: failed — abandoned\n")
+        assert facts(wt)["ledger_open"] == []
+        ledger.unlink(); del os.environ["ORCA_CLI_COMMAND"]
         # usage
         assert main([]) == 2 and main(["check", str(base / "nope")]) == 2 and main(["bogus", str(wt)]) == 2
         print("worktree-clearance self-test: ok")

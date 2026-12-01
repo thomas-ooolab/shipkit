@@ -15,7 +15,7 @@ You are given the worktree path and the JSON facts of `scripts/worktree-clearanc
 - a pipeline file whose `Status:` is not `done`, or that still has an unchecked stage (`- [ ]`) with no `merged`/`done` closing it;
 - a `bugfix-*.md` with an open concern (`- [ ]`) or a `pending_comment` that is not null;
 - a `pr-*.md` with an open concern or a review loop still running, or a pipeline `PRs:` line naming a PR whose stage `merged` is `[ ]`;
-- an `assign-*.md` with a wave not finished or an `assign-failure-*.md` no later file supersedes;
+- an `assign-*.md` with a wave not finished or an `assign-failure-*.md` no later file supersedes. The facts' `ledger_open` lists the Run / Wave blocks that say `running` with no `result:` line: an entry whose `live_workers` is `0` is a **stale line**, not a wave in progress (Orca has no live worker for that run; the coordinator forgot to close the line, AR-749), so it alone does not make `in_progress` true — name it in `why` as "stale ledger line" and judge the rest of the files. `live_workers` of `1` or more, or `null` (unreadable: unknown), counts as not finished;
 - a `clarify-*.md` that still waits for the PO;
 - a state file you cannot read or understand — when unsure, it is in progress.
 

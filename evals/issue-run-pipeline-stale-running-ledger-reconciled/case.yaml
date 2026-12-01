@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: issue-run-pipeline-stale-running-ledger-reconciled
+context:
+  scaffold_script: scaffold.sh
