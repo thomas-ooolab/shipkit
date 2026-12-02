@@ -7,12 +7,19 @@ The rule ("cost is never a stop, never in a report") lives in skills and survive
 Blocked: a Write / Edit / MultiEdit of a `.shipkit/pipeline-*.md` file that ADDS a line starting `Status:` or `Next:` (optionally after `- `) which matches
 USD, a dollar amount, `cost`, `expensive` or `tốn`. A line already in the file is left alone, so an old line never blocks an unrelated edit.
 stdin: the hook JSON (tool_name, tool_input). Exit 0 = allow; exit 2 = block, the reason on stderr goes to the model.
+
+Second rule (AR-679): the same call may not ADD a `passed @` detail line to the `review` stage unless that stage block also holds an `advisory pass:` line or
+`advisory: none qualifies` (skills/run-pipeline/loop-rules.md §4, §12). A coordinator wrote `passed @` for a review that had seven qualifying advisories and no advisory pass.
+A `passed @` line already in the file is left alone.
 Usage: python3 -I pipeline-status-guard.py [--self-test]
 """
 import json, os, re, sys, tempfile
 
 TARGET = re.compile(r"(?:^|/)\.shipkit/pipeline-[^/]+\.md$")
 LINE = re.compile(r"^\s*(?:[-*]\s*)?(?:Status|Next):", re.I)
+STAGE = re.compile(r"^\s*-\s*\[[ xX]\]\s*(?:\d+(?:\.\d+)?\s+)?review\b(?!-)", re.I)
+ANY_STAGE = re.compile(r"^\s*-\s*\[[ xX]\]")
+ADVISORY = re.compile(r"advisory pass:|advisory: none qualifies", re.I)
 COST = re.compile(r"USD|\$\s?\d|\bcosts?\b|expensive|tốn", re.I)
 MSG = ("shipkit pipeline-status-guard: blocked — a `Status:` / `Next:` line of the pipeline state file carries a cost word or figure ({line!r}). "
        "Cost is never a stop and never in a report (references/cost-notice.md): delete the cost part, and if the run is stopping, write the real reason "
@@ -22,6 +29,23 @@ MSG = ("shipkit pipeline-status-guard: blocked — a `Status:` / `Next:` line of
 def bad_lines(new_text, old_text=""):
     old = set(old_text.splitlines())
     return [l.strip() for l in new_text.splitlines() if l not in old and LINE.match(l) and COST.search(l)]
+
+
+MSG2 = ("shipkit pipeline-status-guard: blocked — the `review` stage gets a `passed @` line ({line!r}) with no `advisory pass: <k>/6` line and no `advisory: none qualifies` line in the stage. "
+        "A review PASS comes after its advisory passes (loop-rules.md §12): write `  - detail: advisory pass: <k>/6 · <n> to fix, <m> left to report` (or `advisory: none qualifies` when no advisory qualifies) first, run the passes, then write `passed @`.")
+
+
+def review_pass_without_advisory(new_text, old_text=""):
+    old = set(old_text.splitlines())
+    block, found = None, []
+    for l in new_text.splitlines() + [None]:
+        if l is None or ANY_STAGE.match(l):
+            if block is not None and not any(ADVISORY.search(b) for b in block):
+                found += [b.strip() for b in block if "passed @" in b and b not in old]
+            block = [] if l is not None and STAGE.match(l) else None
+        elif block is not None:
+            block.append(l)
+    return found
 
 
 def read(path):
@@ -52,8 +76,12 @@ def decide(event):
     if tool not in ("Write", "Edit", "MultiEdit") or not TARGET.search(path.replace("\\", "/")):
         return None
     old = read(path)
-    bad = bad_lines(resulting(tool, ti, old), old)
-    return MSG.format(line=bad[0]) if bad else None
+    new = resulting(tool, ti, old)
+    bad = bad_lines(new, old)
+    if bad:
+        return MSG.format(line=bad[0])
+    bad = review_pass_without_advisory(new, old)
+    return MSG2.format(line=bad[0]) if bad else None
 
 
 def self_test():
@@ -79,6 +107,12 @@ def self_test():
             ("Write: Rules header that names cost", W(p, "Rules: cost never stops a stage; no cost figure in Status or Next\nStatus: running\n"), False),
             ("Write to another file", W(q, "Status: cost 175 USD\n"), False),
             ("Edit: an unrelated edit", E(p, "Next: run /verify", "Next: run /pr"), False),
+            ("Write: review passed @ with no advisory line", W(p, "- [x] 3 review  — /review-changes\n  - detail: passed @ root=1a2b3c4 be=5d6e7f8\n- [ ] 4 prs\n"), True),
+            ("Write: review passed @ in a standard-flow stage line", W(p, "- [x] 4 review        — /review-changes\n  - detail: 0 blocking, 7 advisory\n  - detail: passed @ root=1a2b3c4\n- [ ] 4.5 verify\n"), True),
+            ("Write: review passed @ with an advisory pass line", W(p, "- [x] 3 review  — /review-changes\n  - detail: advisory pass: 2/6 · 0 to fix, 1 left to report\n  - detail: passed @ root=1a2b3c4\n"), False),
+            ("Write: review passed @ with advisory: none qualifies", W(p, "- [x] 3 review  — /review-changes\n  - detail: advisory: none qualifies\n  - detail: passed @ root=1a2b3c4\n"), False),
+            ("Write: verify passed @ needs no advisory line", W(p, "- [x] 4.5 verify  — /verify\n  - detail: passed @ root=1a2b3c4\n"), False),
+            ("Write: a review stage with no passed @ line", W(p, "- [ ] 3 review  — /review-changes\n  - detail: round 1/3 · 2 blocking\n"), False),
             ("another tool", {"tool_name": "Bash", "tool_input": {"command": "echo cost"}}, False),
         ]
         for label, ev, want in cases:
@@ -89,6 +123,20 @@ def self_test():
             f.write("Status: waiting-user · old line, cost 9 USD\nNext: x\n")
         keep = decide(E(p, "Next: x", "Next: y"))     # a line already in the file does not block an unrelated edit
         print(("ok    " if not keep else "FAIL  ") + "a line already in the file does not block an edit elsewhere")
+        ok = ok and not keep
+        with open(p, "w") as f:
+            f.write("- [x] 3 review  — /review-changes\n  - detail: passed @ root=1a2b3c4 be=5d6e7f8\n- [ ] 4 prs\n")
+        for label, body, want in (("Edit: passed @ added under a review that has an advisory pass line", "  - detail: advisory pass: 6/6 · 0 to fix, 2 left to report\n", False),
+                                  ("Edit: passed @ added under a review that has none", "  - detail: 0 blocking, 2 advisory\n", True)):
+            with open(p, "w") as f:
+                f.write("- [ ] 3 review  — /review-changes\n" + body + "- [ ] 4 prs\n")
+            got = bool(decide(E(p, body, body + "  - detail: passed @ root=1a2b3c4\n")))
+            print(("ok    " if got == want else "FAIL  ") + label)
+            ok = ok and got == want
+        with open(p, "w") as f:
+            f.write("- [x] 3 review  — /review-changes\n  - detail: passed @ root=1a2b3c4 be=5d6e7f8\n- [ ] 4 prs\n")
+        keep = decide(E(p, "- [ ] 4 prs", "- [ ] 4 prs — /pr"))    # an old passed @ without the advisory line does not block an unrelated edit
+        print(("ok    " if not keep else "FAIL  ") + "an old review passed @ in the file does not block an edit elsewhere")
         ok = ok and not keep
     print("pipeline-status-guard: self-test ok" if ok else "pipeline-status-guard: self-test FAILED")
     return 0 if ok else 1

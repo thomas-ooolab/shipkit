@@ -94,7 +94,7 @@ how a PASS is pinned to the code it saw, and the `auto` advance rules; it applie
 | **plan** | frontmatter `status:` is `planned` (or `in-progress` / `shipped`); `spec.md` has no `[UNVERIFIED` and no `blocked on OQ-`; the last `/plan-deep` report line `Review: N found (M blocking, K advisory)` has M = 0 (written to the stage's detail line when it returns; a resume with no such line rests on the first two checks) |
 | **branches** | parent + every affected submodule has `branch=feat/<ticket>-…` |
 | **implement** *(gate)* | every task of `spec.md` `## Tasks` is `- [x]` (`/assign` ticks it after its git audit; by hand, tick it yourself), each affected branch has commits beyond its target, and `dirty=no` |
-| **review** | the last `/review-changes` reported `0 blocking`, and its `passed @` line is current (`loop-rules.md` §4) |
+| **review** | the last `/review-changes` reported `0 blocking`, and its `passed @` line is current (`loop-rules.md` §4) and sits with an `advisory pass:` line or `advisory: none qualifies` (§12) |
 | **verify** *(gate)* | the last `/verify` printed `verify: PASS`, and its `passed @` line is current; an old state file's `design-verify` line counts as this stage |
 | **prs** | a Bitbucket PR exists per affected submodule + parent (affected = has changes, as `/pr` Step 2 decides; a tagged submodule with no change is not waited on), `/pr` reported every one signed off (a `signed-off @` line per PR) and the verify PASS is current again after `/pr` (`loop-rules.md` §4) |
 | **merged** *(gate)* | all child PRs merged (Bitbucket) |
@@ -188,7 +188,7 @@ re-confirm success from ground truth and append the result + timestamp to the st
   Success = the report reads `0 blocking`; write its `passed @` line. `<n> blocking` → without `auto`, stop and report; with `AUTO=true`, class A
   (`loop-rules.md`): fix, re-run, in rounds. The review writes nothing itself: the count and the `HEAD`s come from its output and `git`, so record them.
   `0 blocking` with advisory findings left, with or without `auto`: before the `passed @` line, deduplicate the findings across the reviewers and hand the fixer all of them but the design, rollout, product, contract and behaviour ones, in passes (up to six, `loop-rules.md` §12: the default is fix, not a round, no stop),
-  re-running the review after each until no advisory qualifies or no progress is made; the ones left go in the report's `Advisory:` line with a reason checked in that turn.
+  re-running the review after each until no advisory qualifies or no progress is made; the ones left go in the report's `Advisory:` line with a reason checked in that turn. `passed @` is written only with the stage's `advisory pass: <k>/6` line or `advisory: none qualifies`; "goes to follow-up" means the passes first and then only what is left (never "round cap hit" as the reason); a leftover that itself names something another repo or a user sees (a new error code, a limit two docs state differently) is a question to the user before the merge, not an entry (`loop-rules.md` §12, §5).
 - **Stage 4.5 — verify** *(gate, every ticket)*: dispatch `/verify --ticket <ticket>`. It exercises each
   `REQ-NNN` on the running app and saves evidence (FE screenshot, BE request/response and data); when
   `Design gate = on` it also diffs the built UI against `design-contract.md` (responsive included). It needs
@@ -228,6 +228,7 @@ Stages: 1✅ 2✅ 3✅ 4✅ 5✅ 6… 7…
 Spec:   specs/NNN-<slug>/spec.md
 PRs:    <child PR urls + parent PR url, or "—">
 Advisory: <n> distinct (<raw> raw findings over <r> reviews): <fixed> fixed in <p> passes, <k> left — <one line per advisory left, with its checked reason; "—" when the review had none>
+Follow-ups: <n> distinct open, <s> struck as fixed — <the path of .shipkit/follow-ups-<ticket>.md; "—" when there is none>
 Next:   <the single next action — implement / wait for merge / bump / done>
 ```
 No cost line in the report, and none in `Next:` (`references/cost-notice.md`).
