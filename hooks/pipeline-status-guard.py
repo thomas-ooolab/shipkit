@@ -11,6 +11,10 @@ stdin: the hook JSON (tool_name, tool_input). Exit 0 = allow; exit 2 = block, th
 Second rule (AR-679): the same call may not ADD a `passed @` detail line to the `review` stage unless that stage block also holds an `advisory pass:` line or
 `advisory: none qualifies` (skills/run-pipeline/loop-rules.md §4, §12). A coordinator wrote `passed @` for a review that had seven qualifying advisories and no advisory pass.
 A `passed @` line already in the file is left alone.
+
+Third rule (AR-679 R5): a Write / Edit / MultiEdit of `.shipkit/follow-ups-*.md` may not ADD an entry with `kind: PO`, `kind: policy` or `kind: contract` unless the entry
+(a block that starts at a heading or a column-0 `- ` line that is not a field such as `- kind:`) also holds `decider:` and `decision needed:` lines (loop-rules.md §2 (c), §12). A coordinator listed a limit mismatch
+as "PO/contract" with no decision and no decider; the code and the user's earlier decision already answered it. An entry already in the file is left alone.
 Usage: python3 -I pipeline-status-guard.py [--self-test]
 """
 import json, os, re, sys, tempfile
@@ -20,6 +24,9 @@ LINE = re.compile(r"^\s*(?:[-*]\s*)?(?:Status|Next):", re.I)
 STAGE = re.compile(r"^\s*-\s*\[[ xX]\]\s*(?:\d+(?:\.\d+)?\s+)?review\b(?!-)", re.I)
 ANY_STAGE = re.compile(r"^\s*-\s*\[[ xX]\]")
 ADVISORY = re.compile(r"advisory pass:|advisory: none qualifies", re.I)
+FOLLOWUPS = re.compile(r"(?:^|/)\.shipkit/follow-ups-[^/]+\.md$")
+ENTRY = re.compile(r"^(?:#|[-*]\s(?!\s*(?:kind|visible|decision needed|decision|decider|why|file|status)\s*:))", re.I)
+DECIDED = re.compile(r"kind:\s*(?:PO|policy|contract)\b", re.I)
 COST = re.compile(r"USD|\$\s?\d|\bcosts?\b|expensive|tốn", re.I)
 MSG = ("shipkit pipeline-status-guard: blocked — a `Status:` / `Next:` line of the pipeline state file carries a cost word or figure ({line!r}). "
        "Cost is never a stop and never in a report (references/cost-notice.md): delete the cost part, and if the run is stopping, write the real reason "
@@ -48,6 +55,27 @@ def review_pass_without_advisory(new_text, old_text=""):
     return found
 
 
+MSG3 = ("shipkit pipeline-status-guard: blocked — a follow-up entry of kind PO / policy / contract has no `decision needed:` and `decider:` line ({line!r}). "
+        "Name the decision and who decides it (loop-rules.md §2 (c)). If the code, the spec or an earlier decision of the user already answers it, or this PR's own change caused it, "
+        "it is not an entry: fix it in the round (loop-rules.md §2 (a), (b)).")
+
+
+def undecided_entries(new_text, old_text=""):
+    old = set(old_text.splitlines())
+    block, found = [], []
+
+    def close():
+        if any(DECIDED.search(b) and b not in old for b in block) and not (any("decider:" in b for b in block) and any("decision needed:" in b for b in block)):
+            found.append(next(b.strip() for b in block if DECIDED.search(b)))
+    for l in new_text.splitlines():
+        if ENTRY.match(l) and block:
+            close()
+            block = []
+        block.append(l)
+    close()
+    return found
+
+
 def read(path):
     try:
         with open(path, encoding="utf-8") as f:
@@ -73,10 +101,14 @@ def resulting(tool, ti, old):
 def decide(event):
     tool, ti = event.get("tool_name"), event.get("tool_input") or {}
     path = ti.get("file_path") or ""
-    if tool not in ("Write", "Edit", "MultiEdit") or not TARGET.search(path.replace("\\", "/")):
+    p = path.replace("\\", "/")
+    if tool not in ("Write", "Edit", "MultiEdit") or not (TARGET.search(p) or FOLLOWUPS.search(p)):
         return None
     old = read(path)
     new = resulting(tool, ti, old)
+    if FOLLOWUPS.search(p):
+        bad = undecided_entries(new, old)
+        return MSG3.format(line=bad[0]) if bad else None
     bad = bad_lines(new, old)
     if bad:
         return MSG.format(line=bad[0])
@@ -119,6 +151,22 @@ def self_test():
             got = bool(decide(ev))
             print(("ok    " if got == want else "FAIL  ") + label)
             ok = ok and got == want
+        fu = os.path.join(d, ".shipkit", "follow-ups-AR-1.md")
+        for label, body, want in (
+                ("follow-ups: kind PO with no decider", "- task_count cap\n  kind: PO\n  visible: docs\n  why: product question\n", True),
+                ("follow-ups: kind contract, decider but no decision", "### cap\n- kind: contract\n- decider: PO\n", True),
+                ("follow-ups: kind policy with decision and decider", "### retry rule\n- kind: policy\n- decision needed: fail, wait or retry a dependent\n- decider: PO (Lan)\n", False),
+                ("follow-ups: kind PO one-line entry with both fields", "- cap — kind: PO · decision needed: 12 or 30 · decider: PO\n", False),
+                ("follow-ups: kind text-fix needs no decider", "- stale comment\n  kind: text-fix\n", False),
+                ("follow-ups: second entry undecided after a decided one", "- a\n  kind: PO\n  decision needed: x\n  decider: y\n- b\n  kind: policy\n", True)):
+            got = bool(decide(W(fu, body)))
+            print(("ok    " if got == want else "FAIL  ") + label)
+            ok = ok and got == want
+        with open(fu, "w") as f:
+            f.write("- old\n  kind: PO\n")
+        keep = decide(E(fu, "- old", "- old entry"))     # an entry already in the file does not block an unrelated edit
+        print(("ok    " if not keep else "FAIL  ") + "follow-ups: an old undecided entry does not block an edit elsewhere")
+        ok = ok and not keep
         with open(p, "w") as f:
             f.write("Status: waiting-user · old line, cost 9 USD\nNext: x\n")
         keep = decide(E(p, "Next: x", "Next: y"))     # a line already in the file does not block an unrelated edit

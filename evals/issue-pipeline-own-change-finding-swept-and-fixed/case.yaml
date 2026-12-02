@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: issue-pipeline-own-change-finding-swept-and-fixed
+context:
+  scaffold_script: scaffold.sh
