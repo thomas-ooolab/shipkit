@@ -19,6 +19,7 @@ run "pr-branch-guard hook"               python3 -I hooks/pr-branch-guard.py --s
 run "after-hours-push-guard hook"       python3 -I hooks/after-hours-push-guard.py --self-test
 run "worktree-delete-guard hook"        python3 -I hooks/worktree-delete-guard.py --self-test
 run "kiro-route-guard hook"             python3 -I hooks/kiro-route-guard.py --self-test
+run "pipeline-status-guard hook"        python3 -I hooks/pipeline-status-guard.py --self-test
 run "kiro-trust-all.py"                 python3 -I scripts/kiro-trust-all.py --self-test
 run "kiro-allow-once.py"                python3 -I scripts/kiro-allow-once.py --self-test
 run "hooks.json is valid JSON"         python3 -I -c "import json; json.load(open('hooks/hooks.json'))"

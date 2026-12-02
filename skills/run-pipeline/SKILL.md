@@ -100,6 +100,8 @@ how a PASS is pinned to the code it saw, and the `auto` advance rules; it applie
 | **merged** *(gate)* | all child PRs merged (Bitbucket) |
 | **bump** | parent submodule refs point at merged shas; parent PR open/merged |
 
+**On every resume, read the rules again first** (a new session, a `/compact` — the session shows `SessionStart:compact` —, a state file that already exists): `${CLAUDE_PLUGIN_ROOT}/references/cost-notice.md` and `loop-rules.md` §3 (caps), §4 (pins), §5 (auto-advance) and §7 (waiting; *Nothing but a failed run stops a stage's first run*). A compact drops what an earlier turn read, so the state file's `Rules:` header line (Step 3) is what sends the next turn back to them.
+
 **Mandatory audit line** (print before any decision/dispatch):
 `shipkit state <ticket>: spec=<dir|none> open-questions=<n> planned=<yes|no> branches=<n/m> implemented=<yes|no> review=<done|stale|pending> verify=<done|stale|pending> prs=<n/m|unknown> merged=<yes|no|unknown> rounds=<used>/6`
 
@@ -109,6 +111,7 @@ Write `.shipkit/pipeline-<ticket>.md` (mark `[x]` confirmed-complete, `[ ]` pend
 # Pipeline state — <ticket>
 Flow: standard · Spec: <spec dir> · Scope: <scope> · Auto: <yes|no> · Design gate: <on|off|unset> · Updated: <ISO-8601>
 Rounds: <used>/6
+Rules: on every resume read references/cost-notice.md and loop-rules.md §3 §4 §5 §7 before anything else (cost never stops a stage; no cost figure in Status or Next)
 Status: <running|waiting-user|failed|done> · <one line: what it waits on, or why it failed>
 Next: <the single next action>
 PRs: root=<pr url> <suffix>=<pr url>
