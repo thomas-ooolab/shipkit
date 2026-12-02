@@ -107,6 +107,9 @@ Runs when the diff touches frontend files. Two parts:
 Combine drift + pass 1/2/3 + fidelity/responsive (Step 3.5) findings. Dedup:
 - `line > 0` → dedup by `(submodule, file, line)`, keep higher severity.
 - `line == 0` → dedup by `(submodule, file, finding)` so two distinct whole-file findings both survive.
+**Rate before counting** (AR-679: a style pass rated test findings `blocking` against its own rule, each fix round added tests, and the loop never converged):
+- A `pass:"style"` finding keeps `blocking` only when it quotes the rule it breaks (`CLAUDE.md: "<text>"`) and that text is in the project's `CLAUDE.md`, read in this turn. No quote, or a quote that is not there → set it to `advisory` before sorting and counting. `pass:"responsive"` and `drift` findings are not style findings and keep their rating.
+- A style-pass finding about a **test** (a duplicate or twin test, a comment that contradicts a test, a test that cannot fail on what its name says) or about **docs only** (an API spec description, a README) is `advisory`, with or without a quoted rule. A missing check that hides a production defect is the correctness pass's (pass 1) own `blocking` finding, reported in the same run; that one counts as it came.
 Sort blocking first, then advisory. Group output by submodule.
 A finding that names a hard numeric limit (pass 3, *Hard limits*) is `blocking` whatever severity it came back with, and is never downgraded or dropped on reading alone. It leaves that state in one way: `/verify --concern "<the scenario above the limit>"` runs it at a size past the limit and passes (the finding is then dropped, citing that evidence) — or the diff is changed and the same run passes; a run that fails keeps it blocking. This skill reads only; the run belongs to `/verify`.
 

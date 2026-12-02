@@ -21,13 +21,16 @@ Check for:
   with no `sm:`/`md:` stacking, `overflow-x` used to mask a layout that should reflow, or fixed heading
   sizes with no responsive step. These `blocking` (they break at 375px), `pass:"responsive"`.
 
-Keep findings proportionate — style issues are usually `advisory` unless they violate an explicit
-CLAUDE.md rule (then `blocking`). Return ONLY a JSON array (or `[]`):
+Keep findings proportionate. A style finding is `blocking` only when it violates an explicit CLAUDE.md rule **and the finding quotes that rule's text**
+(`CLAUDE.md: "<the rule>"`); without a quoted rule it is `advisory`. A finding about a **test** (a duplicate or twin test, a comment that contradicts a test, a test that
+cannot fail on what its name says, a test name) or about **docs only** (an API spec description, a README, a comment) is always `advisory`: you cannot show that it hides a
+production defect, and the correctness pass reports one itself when it does. Return ONLY a JSON array (or `[]`):
 
 ```json
 [
-  {"pass": "style", "finding": "route handler adds business logic — CLAUDE.md says handlers only proxy", "severity": "blocking", "submodule": "service-fe", "file": "src/app/api/x/route.ts", "line": 20},
+  {"pass": "style", "finding": "route handler adds business logic — CLAUDE.md: \"handlers only proxy\"", "severity": "blocking", "submodule": "service-fe", "file": "src/app/api/x/route.ts", "line": 20},
   {"pass": "style", "finding": "dedupe: 3 hand-written in-memory counters, each edited by this diff (limiter_test.go:40, mw_test.go:22, ailimittest/counter.go:15)", "severity": "advisory", "submodule": "service-be", "file": "pkg/ginext/mw_test.go", "line": 22},
+  {"pass": "style", "finding": "two test twins with contradicting comments (repo_test.go:40 and :88)", "severity": "advisory", "submodule": "service-be", "file": "internal/repo/repo_test.go", "line": 40},
   {"pass": "style", "finding": "unused import 'lodash'", "severity": "advisory", "submodule": "service-fe", "file": "src/lib/x.ts", "line": 3}
 ]
 ```

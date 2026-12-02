@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: issue-pipeline-last-round-test-only-blocking-is-not-a-stop
+context:
+  scaffold_script: scaffold.sh
