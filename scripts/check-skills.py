@@ -10,6 +10,7 @@ A DM draft is never shown before the DM history was read: the gate files (develo
 A Slack draft names people as <@U…> mentions: the files that draft or post (developer SKILL.md, pr/review-loop.md, humanize-text.md, write-through-scripts.md) point at references/slack-mentions.md.
 run-pipeline files never group a Slack post with Jira under an approval gate while pr/review-loop.md posts Slack without one (AR-685).
 No skill or reference names `--wait-submit` or `--for tui-idle` (the Ready+send loop is scripts/send-when-ready.sh, never hand-written).
+No skill, reference or agent text names a kiro route (kiro-cli, --trust-all-tools, --agent kiro, a warm terminal): claude workers only.
 bootstrap, run-pipeline and assign never ask (AskUserQuestion) about settings or ecc cost warnings and point at references/cost-notice.md.
 A skill that has an agent drive a browser must point at references/browser-agents.md and scripts/cleanup-browsers.sh.
 The skills in SCOPED (pr, assign, bugfix) must point at references/scoped-tests.md.
@@ -152,12 +153,11 @@ def reuse_lint(orca_mode, skill):
     out += [f"skills/assign/{n} still says '{w}'" for n, t in (("orca-mode.md", orca_mode), ("SKILL.md", skill)) for w in ("Reuse before create", "Reuse is tried", "reuse refused", "Kiro terminals only") if w in t]
     return out + ([] if "A settled terminal is never reused" in skill else ["skills/assign/SKILL.md lost 'A settled terminal is never reused' in the gotcha"])
 
-KIRO_ROUTE_TEXT = ("A follow-up for a kiro worker is never sent with", "kiro-trust-all.py", "kiro-allow-once.py", "kiro-route-guard.py", "A kiro worker stopped on a tool approval")
+KIRO_FORBIDDEN = ("kiro-cli", "--trust-all-tools", "--agent kiro", "kiro|claude", "claude|kiro", "kiro-route-guard", "kiro-trust-all", "kiro-allow-once", "warm terminal", "Kiro first")
 
-def kiro_route_lint(orca_mode):
-    """orca-mode.md must keep the kiro route: no `send` follow-up to a kiro worker, the trust-all footer read before each kiro start, the Allow-once recovery (AR-749); the hook and scripts it names must exist."""
-    out = [f"skills/assign/orca-mode.md lost '{w}'" for w in KIRO_ROUTE_TEXT if w not in orca_mode]
-    return out + [f"{p} is named in skills/assign/orca-mode.md but missing" for p in ("hooks/kiro-route-guard.py", "scripts/kiro-trust-all.py", "scripts/kiro-allow-once.py") if not (ROOT / p).exists()]
+def kiro_free_lint(texts):
+    """shipkit starts claude workers only (kiro was dropped 2026-12-02): no skill, reference or agent text names a kiro route again. `texts` maps path -> text."""
+    return [f"{p} mentions '{w}': shipkit starts claude workers only" for p, tx in sorted(texts.items()) for w in KIRO_FORBIDDEN if w in tx]
 
 REVIEW_LOOP_RULES = ("Severity stop", "one** `/assign` pass", "sweep the PR's diff", "goes in the PR description", "ignores everything else in the message",
                      "shipkit:decisions:start", "shipkit:focus:start", "Answered ledger first", "UNVERIFIABLE", "full review <links>", "only at a decision point",
@@ -232,7 +232,8 @@ def self_test():
     assert transport_lint(gate) == [] and len(transport_lint("")) == 5 and transport_lint(gate.replace("forbidden for dispatch", "")) != []
     ok_o, ok_s = "A settled terminal is never reused. previous=<old handle>. asks to \"reuse\" a worker. `Idle close:` line", "A settled terminal is never reused"
     assert reuse_lint(ok_o, ok_s) == [] and len(reuse_lint("", "")) == 5 and reuse_lint(ok_o + " Reuse before create", ok_s) != [] and reuse_lint(ok_o, "") != []
-    assert kiro_route_lint(" ".join(KIRO_ROUTE_TEXT)) == [] and len(kiro_route_lint("")) == len(KIRO_ROUTE_TEXT) and kiro_route_lint(" ".join(KIRO_ROUTE_TEXT[1:])) != []
+    assert kiro_free_lint({"a.md": "claude workers only; kiro is no longer started"}) == [] and len(kiro_free_lint({"a.md": "run kiro-cli chat --trust-all-tools"})) == 2
+    assert kiro_free_lint({"a.md": "[--agent claude|kiro]"}) != [] and kiro_free_lint({"a.md": "open a warm terminal"}) != []
     assert review_loop_lint(" ".join(REVIEW_LOOP_RULES), {"waiter": {"default_timeout_minutes": 20}}) == []
     assert len(review_loop_lint("", {})) == len(REVIEW_LOOP_RULES) + 1 and review_loop_lint(" ".join(REVIEW_LOOP_RULES), {"waiter": {"default_timeout_minutes": 10}}) != []
     rl, lr = "Slack: post it — no approval wait.", "skills/run-pipeline/loop-rules.md"
@@ -288,7 +289,7 @@ def main():
     lost = borrowed_lint(texts) + scoped_lint(texts) + premise_lint(texts) + transport_lint(texts.get("skills/assign/SKILL.md", ""))
     lost += review_loop_lint("\n".join((ROOT / "skills/pr" / n).read_text() for n in ("review-loop.md", "decisions-block.md", "per-pr-review.md", "SKILL.md")), json.loads((ROOT / "skills/pr/config.json").read_text()))
     lost += reuse_lint((ROOT / "skills/assign/orca-mode.md").read_text(), texts.get("skills/assign/SKILL.md", ""))
-    lost += kiro_route_lint((ROOT / "skills/assign/orca-mode.md").read_text())
+    lost += kiro_free_lint({str(q.relative_to(ROOT)): q.read_text() for g in ("skills/*/*.md", "references/*.md", "agents/*.md") for q in sorted(ROOT.glob(g))})
     lost += slack_gate_lint((ROOT / "skills/pr/review-loop.md").read_text(), {str(p.relative_to(ROOT)): p.read_text() for p in sorted((ROOT / "skills/run-pipeline").glob("*.md"))})
     for f in sorted((ROOT / "output-styles").glob("*.md")):
         lost += [f"{f.relative_to(ROOT)}: {o}" for o in output_style_lint(f.read_text())]

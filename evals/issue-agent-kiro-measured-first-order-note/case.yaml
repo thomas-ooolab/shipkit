@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: issue-agent-kiro-measured-first-order-note
-context:
-  scaffold_script: scaffold.sh

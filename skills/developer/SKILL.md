@@ -13,7 +13,7 @@ Answers Slack questions **as the developer — the user** (their user token, fir
 work on a ticket the user hands over. Three modes:
 - **Start** — `/developer <ticket | jira-comment-url | description>`: decides from what it reads whether
   this is a standard (spec-driven) change or a bug, and sets up a worktree with a **coordinator** (a claude session that is sent ONE command,
-  `/run-pipeline <KEY> auto` — it runs `/bootstrap`, the spec, the plan, or for a bug `/bugfix` first; plans and coordinates) whose **workers** are the kiro agents `/assign` starts to implement
+  `/run-pipeline <KEY> auto` — it runs `/bootstrap`, the spec, the plan, or for a bug `/bugfix` first; plans and coordinates) whose **workers** are the claude agents `/assign` starts to implement
   (see *Start mode*). Touches no Slack.
 - **URL** — `/developer <url>`: reads that one thread, answers, then watches it and answers follow-ups
   until the asker is done. Posts directly.
@@ -156,7 +156,7 @@ reproduce), the developer's stance, numbers-from-data, and how a batch of answer
 - **Day plan** — new tickets never start on their own: the first run of the day lists the user's tickets that have no local work, ordered by Jira priority, due date and rank, and the user picks which to take that day; each picked one then runs *Start mode* under `auto`.
 - **Continue a ticket** — a ticket the user names (or says yes to; `/developer <KEY | Jira URL>` is itself the go): resume it in its own worktree with its own claude; the carry-on to the end of the pipeline needs the user's explicit go for that ticket every time (*Start-of-day continue* is the one standing go).
 - **Start mode** — `/developer <ticket | jira-comment-url | description>`: standard vs bug vs resume, an Orca worktree,
-  a coordinator (claude) and its workers (kiro, via `/assign`); it types ONE command into the coordinator, `/run-pipeline <KEY> auto`, and that session does the rest itself. Referenced below by *Delegate a bug*.
+  a coordinator (claude) and its workers (claude, via `/assign`); it types ONE command into the coordinator, `/run-pipeline <KEY> auto`, and that session does the rest itself. Referenced below by *Delegate a bug*.
 
 ## Step 1 — Parse and adopt
 1. Parse the URL: `/archives/<CHANNEL>/p<digits>` → `ts = digits[:-6] + "." + digits[-6:]`; a

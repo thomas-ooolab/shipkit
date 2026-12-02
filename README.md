@@ -125,7 +125,7 @@ starts for a bug). Its fix goes on a `fix/AR-123-<slug>` branch cut from the tar
 merged; an unmerged branch (or a merged one that still has uncommitted changes or an open PR) is reused.
 
 ```
-/bugfix AR-123 [<comment-id>]    triage each concern, fix real defects (regression test first, via /assign, kiro by default), prove each with /verify
+/bugfix AR-123 [<comment-id>]    triage each concern, fix real defects (regression test first, via /assign, a claude worker), prove each with /verify
       ▼
 /verify  +  /review-changes      /verify --req <changed REQs>, only when the fix changed spec.md
       ▼
@@ -149,7 +149,7 @@ auto-trigger it by description.
 | `/run-pipeline <ticket> [--bug]` | **Everyday skill** — ticket → scope → branches → one lean spec; `--bug` runs the shorter bug-fix flow (`/bugfix` → verify if the spec changed → review → PR → merge); `auto` runs it unattended — bounded fix rounds, and `/merge` only once its preconditions hold (sign-off still at the PR's head, verify current, no held or unfixed real-defect concern, no changed file shared with the target branch, inside the push window); a ticket that stops to wait wakes itself when the awaited event arrives and sends one desktop notice after 4 hours (`skills/run-pipeline/loop-rules.md` §7) |
 | `/spec-from-ticket <ticket>` | Just write the spec (no branches) |
 | `/clarify <ticket>` | Sends the spec's open business questions to the PO in one Jira comment (real @mention, your approval before every post) and waits for the reply in a background poller until every question is resolved. Called right after `/spec-from-ticket`. A question that splits on a type, kind, status, role or plan is sent only after the real values were listed from the code (a `values:` line); a split that is empty is dropped, "settled at plan time" is looked up, and a line already decided is re-read when a new fact arrives. |
-| `/bugfix <ticket> [<comment-id>] [--agent kiro\|claude]` | A tester's Jira comment (or a Bug ticket's own description) reports a bug: traces each concern to the code, tells you what each bug is (symptom, root cause `file:line`, who introduced it, the fix) before fixing it, fixes at once what nothing blocks (regression test first, proved with `/verify`) and holds one that is not this ticket's, goes against the spec or cannot be fixed on what is known until you answer and `/cross-check` has run again, explains what is by design, asks the PO about product decisions, hands a defect that someone else's change introduced to that change's author (tagged in a comment on the bug ticket) instead of fixing it, posts no comment for a fix (`/merge` sends the evidence table), and keeps checking Jira until the reporter confirms. |
+| `/bugfix <ticket> [<comment-id>] [--agent claude]` | A tester's Jira comment (or a Bug ticket's own description) reports a bug: traces each concern to the code, tells you what each bug is (symptom, root cause `file:line`, who introduced it, the fix) before fixing it, fixes at once what nothing blocks (regression test first, proved with `/verify`) and holds one that is not this ticket's, goes against the spec or cannot be fixed on what is known until you answer and `/cross-check` has run again, explains what is by design, asks the PO about product decisions, hands a defect that someone else's change introduced to that change's author (tagged in a comment on the bug ticket) instead of fixing it, posts no comment for a fix (`/merge` sends the evidence table), and keeps checking Jira until the reporter confirms. |
 | `/plan-deep --ticket <ticket>` | Verified, grounded plan into `spec.md` — Explore-agent grounding + parallel self-review & reference-verify, per-task submodule targets |
 | `/assign <ticket \| task> [--only <submodule,...>]` | Fan out `spec.md`'s per-submodule tasks to parallel background agents instead of implementing submodules one at a time — dependency waves per the plan's Part order, ground-truth skip on already-in-progress branches. Inside an Orca-managed worktree each agent runs as a visible Orca terminal (see `/orca-cli`); otherwise as a background `Agent`. Workers only commit and never push; `/assign` pushes a branch only after it has read the commit and accepts it (`--no-push` leaves the push to the caller). Hands off to `/pr` afterward. |
 | `/design-recon <artifact> [--ticket <t>]` | **Match a mockup** — drives a screenshot / HTML / auth-gated Claude design link in a real browser (Playwright MCP), reads *computed* styles, snaps to the project's Tailwind tokens, and writes `design-contract.md` (all breakpoints + states). Cheaper *and* more accurate than reading the mockup's HTML. |
@@ -280,7 +280,7 @@ shipkit does not install these; a skill that needs one says so and stops when it
 | Tool | Used by |
 |---|---|
 | `superpowers` plugin (`systematic-debugging`, `test-driven-development`) | `/bugfix`, `/pr` review loop |
-| Orca CLI + `orca-cli` / `orchestration` skills, `kiro-cli` | `/assign` (Orca mode), `/developer` Start mode |
+| Orca CLI + `orca-cli` / `orchestration` skills | `/assign` (Orca mode), `/developer` Start mode |
 | `twg` CLI | `/merge` (pipeline wait), `/developer` (deploy status) |
 | Playwright MCP, Claude in Chrome | `/verify`, `/design-recon`, `/cross-check` screenshots |
 | `JIRA_*`, `SLACK_*`, `BITBUCKET_*` environment variables | see the sections on this page |
@@ -347,7 +347,7 @@ followed), then asks the remote's host which branches have an open PR: Bitbucket
 pushed as usual. When the host cannot be asked (no credentials, network error, unknown host) the weekend push is blocked
 as well: unknown is not "no PR". Same clock and switches as the weekend guard above (`SHIPKIT_TZ`,
 `SHIPKIT_ALLOW_WEEKEND=1`). Not covered: pushes through an MCP tool, pushes you type in your own terminal, and agents that
-do not load this plugin (kiro workers) — so at the weekend `/assign` workers on kiro can still push.
+do not load this plugin.
 
 ## Push-hours guard
 
@@ -356,7 +356,7 @@ runs, whatever branch or remote (`cd`, `git -C` and `bash -c` are followed). The
 08:00, from 18:00 on and all weekend it blocks (08:00 sharp is allowed, 18:00 sharp is not; the PR-branch guard still covers PR branches at the weekend). The window is `OPEN_HOUR` / `CLOSE_HOUR` at the top
 of the file; the clock is the machine's local time, or `SHIPKIT_TZ=<IANA zone>`. `SHIPKIT_ALLOW_AFTER_HOURS=1` in Claude Code's
 environment lifts it for the session. Not covered: pushes through an MCP tool, pushes you type in your own terminal, and agents that do not
-load this plugin (kiro workers). `python3 -I hooks/after-hours-push-guard.py --self-test` checks it.
+load this plugin. `python3 -I hooks/after-hours-push-guard.py --self-test` checks it.
 
 A fourth `PreToolUse` hook (`hooks/worktree-delete-guard.py`) blocks removing a git worktree — `orca worktree rm` (what `/orca-cli` runs), `git worktree remove`, a recursive delete of a registered worktree — in every session, with or without a shipkit skill loaded, until `scripts/worktree-clearance.py` has issued a clearance. A worktree's `.shipkit/` (ticket state, evidence, Jira drafts) is gitignored and goes with it, Orca drops the local branch, and an unpushed commit survives only in the reflog. The block message tells the model the procedure: read the facts (`worktree-clearance.py check`), read `ticket_state` (a `.shipkit` holding only the `root-coordinator.md` pointer is `none`, not in progress, decided by the script) and, for any other state, have the Haiku agent `worktree-checker` read `.shipkit` and say whether the ticket is still in progress, and when it is not and git holds nothing to lose, grant the clearance and remove without asking; a dirty tree, a commit on no remote, or work in progress needs your explicit "delete". `SHIPKIT_ALLOW_WORKTREE_RM=1` set before Claude Code starts lifts it for that session; a removal typed in your own terminal is not covered. `python3 -I hooks/worktree-delete-guard.py --self-test` and `python3 -I scripts/worktree-clearance.py --self-test` check it.
 

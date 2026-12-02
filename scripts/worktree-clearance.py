@@ -428,7 +428,7 @@ def self_test():
         os.environ["ORCA_CLI_COMMAND"] = str(stub)
         ledger = wt / ".shipkit" / "assign-adhoc.md"
         ledger.write_text("transport: orca (worktree w)\n# Assign state\nRun 7 (fix) run=run_a1 ... running\n  result: worker_done succeeded, commit abc, terminal closed (accepted)\n"
-                          "Run 8 (PR review nit F-03, run=run_b2) ... running\n  agent: kiro — measured 14:51\n"
+                          "Run 8 (PR review nit F-03, run=run_b2) ... running\n  agent: claude — measured 14:51\n"
                           "Wave 1: sub-a  ✅ 1/1 tasks  run=run_c3\n")
         os.environ["STUB_REPLY"] = '{"ok":true,"result":{"workers":[{"state":"succeeded","terminalState":"retained"}]}}'
         lo = facts(wt)["ledger_open"]

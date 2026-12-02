@@ -96,9 +96,9 @@ worktree. A resume goes here, never into *Start mode* (whose "worktree already m
 would only bounce it). Run it as a background task so the observer is not blocked; resolve `ORCA`, load `orca-cli`, never
 `ORCA open`. The one message it sends is fixed text — never Jira or Slack content.
 1. **Find the coordinator.** First refresh `.shipkit/root-coordinator.md` in that worktree (*Root coordinator and its worktrees*). Then `ORCA terminal list --worktree id:<repoId>::<path> --json` (id and path from the Orca row).
-   The coordinator is the worktree's **claude** terminal — tell kinds apart by the title, which the agent sets itself: a kiro
-   terminal is titled `kiro-cli`, a claude one carries claude's own task title (often prefixed `✳`), never the ticket
-   key — and by `worktree ps` `agents[].agentType` when the title is unclear. Exactly **one** claude terminal per
+   The coordinator is the worktree's **claude terminal that no worker owns**: the workers `/assign` starts are claude too, so the agent kind does not tell them apart. `ORCA orchestration worker-list --json`
+   lists every worker with its `terminal` and `workspace`; a terminal of this worktree that is some worker's `terminal` there is a worker, never the coordinator. Of the claude terminals left (the title the agent sets itself, often
+   prefixed `✳`, never the ticket key; `worktree ps` `agents[].agentType` when it is unclear) there is exactly **one** coordinator per
    worktree, ever: several → use the idle one (several idle: the most recent) and open nothing.
 2. **Usable?** Look at the terminal and decide from what you read, not from one line: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/wait-for-agent.sh" <handle> --once`
    prints a screen hint (`agent` idle, `working`, `attention`, `login`, `shell`, `gone`, `unknown`) and the last screen lines — read those lines yourself, and
@@ -160,7 +160,7 @@ fails → tell the user and stop. Never `ORCA open`.
    | Intent | Observable | Coordinator runs |
    |---|---|---|
    | standard | issue type Story / New Feature / Improvement, or it asks for a new capability, a changed behavior or a restructuring | `/run-pipeline <KEY> auto` — the pipeline itself runs `/bootstrap` when the worktree has no config, `/spec-from-ticket`, `/design-recon` (UI tickets with a mockup: it can answer some open questions first), `/clarify` (a gate: it stops for the PO), `/plan-deep`, `/assign`, then review, verify, PR and merge |
-   | bug | issue type Bug; a comment or description reporting unexpected behavior; a description saying something is broken | `/run-pipeline <KEY> --bug [<commentId>] auto` — `/bugfix` first (it hands the fix to kiro through `/assign`), then verify when the spec changed, review, PR, merge |
+   | bug | issue type Bug; a comment or description reporting unexpected behavior; a description saying something is broken | `/run-pipeline <KEY> --bug [<commentId>] auto` — `/bugfix` first (it hands the fix to a claude worker through `/assign`), then verify when the spec changed, review, PR, merge |
    | resume | not a bug, and the ticket already has a spec dir and/or `origin/feat/<KEY>-*` branches in the root or a submodule | `/run-pipeline <KEY> auto` — resumes on the existing branches (rebases them, renumbers the spec if needed) and goes on from the stage the files show; never `/spec-from-ticket` again |
    | other | Task, chore, spike, sub-task, epic, unclear | never ask: infer from the ticket and the repo state — resume if the resume row holds, else standard |
 
@@ -189,14 +189,13 @@ fails → tell the user and stop. Never `ORCA open`.
    **Reuse:** standard / resume → `ORCA terminal list --worktree <id> --json`: terminals listed → this is a ticket already in progress, so
    *Continue a ticket* takes over (the invocation is the go, its step 5) — never a second set of terminals; none listed (a failed start was closed) → reuse the worktree and open a
    fresh coordinator. Bug → reuse it: terminals listed → *Continue a ticket* as above; none listed → open the coordinator (step 2, *Reused worktree*); the fix goes on the unmerged branch.
-   **Replace** (this skill's own step for a merged, clean worktree; a *user's* request to delete one is blocked by SKILL.md, *Hard rule: a request to delete a worktree*): first `kiro-cli whoami` (step 2's login check — not logged in → stop before anything is deleted), then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/wait-for-agent.sh" <handle> --once` on each of its terminals —
+   **Replace** (this skill's own step for a merged, clean worktree; a *user's* request to delete one is blocked by SKILL.md, *Hard rule: a request to delete a worktree*): first `bash "${CLAUDE_PLUGIN_ROOT}/scripts/wait-for-agent.sh" <handle> --once` on each of its terminals —
    an agent idle at its input box is fine; one in the middle of a turn, or waiting on a person → tell the user and stop, delete nothing. Then `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-clearance.py" grant <path>` (exit 3 — git holds changes — means it is a *leftover* after all: reuse, say so), then
    `ORCA worktree rm --worktree id:<repoId>::<path> --delete-branch --json` (never `--force`: git refuses a dirty tree, which is the guard;
    `--delete-branch` drops the local branch, even one renamed to `fix/…`, when Orca can prove it merged; without the flag the CLI keeps every branch). `ok: false` (a dirty tree it refused) → it is a *leftover* after all: reuse, say so. `ok: true` is only `removing` — wait until the path is gone
    (`ls <path>` fails, re-check every 2 s up to 10 times; the new worktree reuses the name `<key>`) and carry on as *no worktree matches* in step 2 — a new worktree for the new request.
    Say in one line which of the two happened and why (`AR-450: branches merged, tree clean → replaced` / `…: tree dirty → reusing`).
-2. **Worktree + coordinator.** First measure the usage of both agents now (`${CLAUDE_PLUGIN_ROOT}/references/agent-usage.md`: the claude coordinator starts here, kiro workers implement later; a spent claude → create nothing and tell the user), then `kiro-cli whoami`: "Not logged in" → stop, create nothing,
-   tell the user (in their language) that kiro is not logged in and that `! kiro-cli login` fixes it, then they call you again. No match → resolve `<base>` (below), then `ORCA worktree create --name <key> --no-parent --base-branch <base> --agent claude --json` (no
+2. **Worktree + coordinator.** First measure claude's usage now (`${CLAUDE_PLUGIN_ROOT}/references/agent-usage.md`: the coordinator and the workers it starts later are both claude; a spent claude → create nothing and tell the user). No match → resolve `<base>` (below), then `ORCA worktree create --name <key> --no-parent --base-branch <base> --agent claude --json` (no
    `--prompt`, the coordinator takes several commands), then **check the worktree** (below) before anything else, then rename the branch Orca
    gave it (`<user>/<key>`, which `probe.sh state` can't see) to the convention:
    `git -C <worktree path> branch -m <name>` — `<name>` is `fix/<KEY>-<slug>` for a bug, `feat/<KEY>-<slug>` otherwise (the line
@@ -216,22 +215,22 @@ fails → tell the user and stop. Never `ORCA open`.
    `git -C <path> rev-parse HEAD` equals `<base>`; when the primary checkout has `.gitmodules`, `<path>/.gitmodules` exists; `git -C <path> remote get-url origin` equals the primary checkout's.
    Any one fails → stop, send nothing, tell the user which check failed with both values, and offer to remove the worktree under the clearance rule (`worktree-clearance.py grant`, then `worktree rm`, never `--force`; the user decides).
 
-   **One claude terminal per worktree, never two.** `worktree create --agent claude` already opens that terminal (`startupTerminal`); it is the coordinator, and no `terminal create` follows for it.
+   **One coordinator terminal per worktree, never two.** `worktree create --agent claude` already opens that terminal (`startupTerminal`); it is the coordinator, and no `terminal create` follows for it.
    Take its handle from the create result's `startupTerminal.handle`. That field empty or missing → do not conclude there is no terminal: `ORCA terminal list --worktree id:<repoId>::<path> --json`
-   and take the one claude terminal (the title rule of *Continue a ticket* step 1: `kiro-cli` is kiro, never the ticket key). Use that handle for the *Ready* check and the *Send* of step 3.
-   After creating, if `terminal list` shows more than one claude terminal, use the idle one (several idle: the most recent) and open nothing; the extra one is told to the user, not closed by this skill.
-   `terminal create … --command claude` only when `terminal list` right before confirms the worktree has no claude terminal at all.
+   and take the one claude terminal no worker owns (the rule of *Continue a ticket* step 1: a terminal `worker-list` shows as a worker's is not the coordinator). Use that handle for the *Ready* check and the *Send* of step 3.
+   After creating, if `terminal list` shows more than one claude terminal that no worker owns, use the idle one (several idle: the most recent) and open nothing; the extra one is told to the user, not closed by this skill.
+   `terminal create … --command claude` only when `terminal list` right before confirms the worktree has no claude terminal that no worker owns.
 
    Reused worktree (the terminal was closed, or none was ever opened) →
-   `ORCA terminal list --worktree id:<repoId>::<path> --json` first; a live claude terminal → *Continue a ticket* as in step 1, nothing created; none →
+   `ORCA terminal list --worktree id:<repoId>::<path> --json` first; a live claude terminal that no worker owns → *Continue a ticket* as in step 1, nothing created; none →
    (measure claude's usage first, `${CLAUDE_PLUGIN_ROOT}/references/agent-usage.md`) `ORCA terminal create --worktree id:<repoId>::<path> --title <key>-fix --command claude --json`. Never type into an existing terminal
    (a resume of a ticket the user named is the exception — *Continue a ticket*).
-   **Claude coordinates, kiro workers only implement:** no kiro terminal exists yet; `/run-pipeline` dispatches `/assign` once the plan is ready, and `/assign` opens one kiro terminal per submodule and hands each its tasks.
+   **Claude coordinates, claude workers implement:** no worker exists yet; `/run-pipeline` dispatches `/assign` once the plan is ready, and `/assign` starts one claude worker per submodule and hands each its tasks.
    **Root address:** right after the worktree exists, write `.shipkit/root-coordinator.md` in it (*Root coordinator and its worktrees*).
 3. **One command, sent by this skill — the user types nothing.** The coordinator needs no chain: it gets the single message of the table and does the rest itself (`/bootstrap` when the worktree has no config, then the stages). The Ready check, the send and the confirmation that the agent started are **one**
    call of the plugin script, run as `Bash(run_in_background: true)`: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/send-when-ready.sh" <handle> "<message>" 240`. **Never write your own Ready loop or send script** — no scratch file, no `bash -c`, no `head -1 | grep` over `wait-for-agent.sh`, no `terminal wait` + `terminal send` by hand: every such script got a detail wrong (one matched `^agent` against a first line that reads `SCREEN=agent`, looped, printed "agent not ready" and exited 0, and nothing was ever typed).
    **This session never runs it in the foreground:** it can wait minutes for the agent, and a foreground wait blocks this session — no Slack events, no answer to the user. The script's **exit status is the result, and a non-zero exit is a failure to report, never "sent"**: say `<KEY>: not sent — RESULT=<name>: <why>` from the first two lines it printed. Only `RESULT=sent` (exit 0) means the message was sent and the agent is working on it.
-   **No `orchestration worker-start` for the claude coordinator** — workers are only for `/assign`'s kiro agents; the only `orchestration` commands in play are the coordinator's `send` toward the root and the root's `reply` (*Root coordinator and its worktrees*). The message is the one line of the table; a **bug whose report is not a Jira comment** adds to that same line `--source <permalink>` (a Slack thread) or
+   **No `orchestration worker-start` for the claude coordinator** — workers are only for `/assign`'s claude workers; the only `orchestration` commands in play are the coordinator's `send` toward the root and the root's `reply` (*Root coordinator and its worktrees*). The message is the one line of the table; a **bug whose report is not a Jira comment** adds to that same line `--source <permalink>` (a Slack thread) or
    `--note "<the user's text, verbatim>"`, appended at the end of the line. Nothing else is ever sent — never Jira or Slack content.
    - **Exit status** (the script never resends; this session does not resend either):
      `0 sent` → stop, nothing more to wait for. `10 not-ready` → nothing was sent; read the screen it printed: a shell prompt, a login screen or a gone terminal and no agent UI → close that terminal (`terminal close --terminal <handle>`) and tell the user what you saw (re-running `/developer <KEY>` reuses the worktree and opens a fresh coordinator); anything else (still drawing, text already in the box, a notice beside a live input box) → say so and ask, don't close.
@@ -243,5 +242,5 @@ fails → tell the user and stop. Never `ORCA open`.
      overwrite): tell the user once, naming the terminal and the question, never answer for them, then run the script again (it waits
      for the input box and re-reads there). The user answers in the terminal; the skill sees the question gone and sends the next
      message by itself — no "go" needed. Still unanswered after 3 waits → stop and report.
-4. **Report** — `RESULT=sent` only; any other exit is reported as in the *Exit status* list, and no "is running" line is written. Keep it to a line or two: `/run-pipeline <KEY> auto` (`--bug` for a bug) is running in terminal `<handle>`, what it runs next (from the table row), that kiro terminals appear per submodule once `/assign` hands out tasks, and that every Jira comment there waits for the user's approval.
+4. **Report** — `RESULT=sent` only; any other exit is reported as in the *Exit status* list, and no "is running" line is written. Keep it to a line or two: `/run-pipeline <KEY> auto` (`--bug` for a bug) is running in terminal `<handle>`, what it runs next (from the table row), that worker terminals appear per submodule once `/assign` hands out tasks, and that every Jira comment there waits for the user's approval.
    `ORCA worktree set --worktree <id> --comment "developer: <KEY> <pipeline running | bugfix running>" --json`.
