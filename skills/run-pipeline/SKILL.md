@@ -241,7 +241,7 @@ No cost line in the report, and none in `Next:` (`references/cost-notice.md`).
   and Stage 6 is `/merge`, run by the user: the run stops at each and at the open PR. The orchestrator never edits code.
 - **`auto` removes pauses and runs bounded fix loops.** It removes the pauses between automatable stages (spec → plan → branches → review → verify → prs),
   fixes and re-runs a failing `review`, `verify` or `plan` in rounds (3 per stage, 6 per ticket, stop early on no progress), dispatches `/assign` for an unfinished
-  `implement`, and dispatches `/merge` once `loop-rules.md` §5 holds. It never crosses the clarify gate, never posts to Jira or Slack without the user's approval,
+  `implement`, and dispatches `/merge` once `loop-rules.md` §5 holds. It never crosses the clarify gate, never posts a Jira comment the user has not approved (the Slack posts of `/pr`'s review loop go out without a pause, `loop-rules.md` §1),
   never waives `INCOMPLETE`, and stops on any class C reason with the concrete cause in `Status:`.
 - **Multi-repo fan-out** is inherent: stages 2/5/7 act per affected submodule; the parent PR is the
   throughline that ties the child PRs and the bump to the ticket.

@@ -9,11 +9,13 @@ dispatched skill.
 | Class | Examples | The orchestrator |
 |---|---|---|
 | **A · a skill can fix it** | `review` blocking findings; `verify` FAILED; `plan` with blocking review findings; `spec` REQ without a source; `implement` tasks unchecked (`AUTO` only) | dispatches the fixer from §2, re-runs the **same** stage — one **round** |
-| **B · waiting on others** | open questions (the PO); `/pr`'s reviewer verdict; Bitbucket pipelines; the reporter's reply; a Jira/Slack draft that waits for the user's approval | `Status: waiting-user · <who or what it waits on>`, stops; the dispatched skill's own poller keeps running. Not a round |
+| **B · waiting on others** | open questions (the PO); `/pr`'s reviewer verdict; Bitbucket pipelines; the reporter's reply; a Jira comment draft that waits for the user's approval (never a Slack post, below) | `Status: waiting-user · <who or what it waits on>`, stops; the dispatched skill's own poller keeps running. Not a round |
 | **C · needs a decision** | `verify` INCOMPLETE; a plan with `[UNVERIFIED …]` refs or tasks `blocked on OQ-N`; a missing mockup; a merge precondition of §5 that fails; any question a dispatched skill asks the user | `Status: waiting-user · <the concrete reason>`, stops at once. Not a round |
 
 A `review` that reports `0 blocking` is a pass, not a failure; its advisory findings get up to six fix passes of §12 (never a round, no stop).
-Only class A has rounds. An approval a dispatched skill needs (every Jira and Slack post) stays the user's: class B.
+Only class A has rounds. An approval a dispatched skill itself asks for stays the user's: class B. Today that is one thing: a **Jira** comment `/pr`'s review loop drafts (its `pending_action`, the draft in `.shipkit/pr-<ticket>-draft.md`, which is for Jira only).
+**A Slack post never waits for approval.** The Slack posts `/pr`'s review loop makes (seed ping, trigger, confirmation reply, sign-off ack) go out with no pause, with or without `auto`, exactly as `skills/pr/review-loop.md` ("Slack posts directly") says: no `Status: waiting-user` for one, and a coordinator writes no Slack draft file. A Slack message the coordinator itself would send goes through the same scripts and the same humanize step, and is not held either; `/clarify`'s PO ping is not a stage, it is sent only when the user asks and has its own approval step.
+**When two rules disagree about an action, the rule of the skill that owns the action wins** (the loop's rule for a `/pr` post, `/verify`'s for an INCOMPLETE). The report names it in one line (`Rule: /pr posts Slack without approval, run-pipeline's gate is Jira only`); the run does not stop to ask which rule is right.
 A failure that meets two classes is the higher one: C over A (a plan with blocking findings **and** a task `blocked on OQ-N` stops, it is not re-dispatched).
 Without `auto` a class A failure is a stop like a class C one. Every stop in this file writes `Status: waiting-user`; `failed` is only for a dispatched command that errored (`SKILL.md`, "On any stage failure").
 
@@ -80,7 +82,7 @@ Without `auto` the `implement` and `merged` stages stop as `SKILL.md` Step 4 say
   A line that fails stops the merge: class B when the cause is someone's pending reply, otherwise class C — either way the cause goes into `Status:`; when several fail, the lowest-numbered one is named.
   `/merge` still asks only on a problem (its own Steps 3–5); a conflict with the target, a failed pipeline or a rejected merge that it reports is class C (`/merge` merges nothing once it finds one;
   line 4 is the same `merge-tree` test `/merge` runs, so a conflict `/merge` reports was normally caught there first; for a generator input it also ran the tests on the trial merge).
-- Never `auto`: the clarify gate, any Jira/Slack post, `INCOMPLETE`, a failed precondition above. A concern `/bugfix` holds does not stop the stages before the merge
+- Never `auto`: the clarify gate, a Jira comment that waits for the user's approval (a Slack post of `/pr`'s loop is not one, §1), `INCOMPLETE`, a failed precondition above. A concern `/bugfix` holds does not stop the stages before the merge
   (the fixed concerns still ship through review, verify and `/pr`); it stops the merge through precondition 3.
 
 ## 6. A state file written before these rules

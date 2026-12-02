@@ -8,6 +8,7 @@ Also checks that every `${CLAUDE_PLUGIN_ROOT}/…` file a SKILL.md or reference 
 A skill whose files call post-slack.js or jira-comment.py must point at references/write-through-scripts.md.
 A DM draft is never shown before the DM history was read: the gate files (developer SKILL.md, humanize-text.md) name scripts/slack-dm-history.js before the draft/post step, and any file with a DM-drafting step points at it or at humanize-text.md.
 A Slack draft names people as <@U…> mentions: the files that draft or post (developer SKILL.md, pr/review-loop.md, humanize-text.md, write-through-scripts.md) point at references/slack-mentions.md.
+run-pipeline files never group a Slack post with Jira under an approval gate while pr/review-loop.md posts Slack without one (AR-685).
 No skill or reference names `--wait-submit` or `--for tui-idle` (the Ready+send loop is scripts/send-when-ready.sh, never hand-written).
 bootstrap, run-pipeline and assign never ask (AskUserQuestion) about settings or ecc cost warnings and point at references/cost-notice.md.
 A skill that has an agent drive a browser must point at references/browser-agents.md and scripts/cleanup-browsers.sh.
@@ -169,6 +170,20 @@ def review_loop_lint(loop, config):
         out.append("skills/pr/config.json waiter.default_timeout_minutes is below 20 (a full review takes 12-15 minutes)")
     return out
 
+SLACK_GATE = re.compile(r"(?:Jira/Slack|Slack/Jira|Jira (?:or|and) Slack|Slack (?:or|and) Jira)[^.\n]{0,80}(?:approv|waits? for the user)"
+                        r"|approv[^.\n]{0,40}(?:Jira/Slack|Jira (?:or|and) Slack)|every Jira and Slack post|any Jira/Slack post", re.I)
+
+def slack_gate_lint(review_loop, pipeline_texts):
+    """Two rule sets must not disagree: /pr's review loop posts Slack with no approval wait (Jira only waits), so no run-pipeline file may group a Slack
+    post with Jira under an approval gate, and loop-rules.md must say a Slack post never waits (AR-685). `pipeline_texts` maps path -> text."""
+    if "no approval wait" not in review_loop:
+        return ["skills/pr/review-loop.md lost 'no approval wait' for Slack: update this check and run-pipeline/loop-rules.md together"]
+    out = [f"{p} groups a Slack post with Jira under an approval gate ('{m.group(0)}'), review-loop.md posts Slack with no approval wait"
+           for p, t in pipeline_texts.items() for m in SLACK_GATE.finditer(t)]
+    if "A Slack post never waits for approval" not in pipeline_texts.get("skills/run-pipeline/loop-rules.md", ""):
+        out.append("skills/run-pipeline/loop-rules.md lost 'A Slack post never waits for approval'")
+    return out
+
 REPORT_STYLE_MARK = "<!-- report-style:v2 -->"
 
 def report_style_lint(text):
@@ -220,6 +235,12 @@ def self_test():
     assert kiro_route_lint(" ".join(KIRO_ROUTE_TEXT)) == [] and len(kiro_route_lint("")) == len(KIRO_ROUTE_TEXT) and kiro_route_lint(" ".join(KIRO_ROUTE_TEXT[1:])) != []
     assert review_loop_lint(" ".join(REVIEW_LOOP_RULES), {"waiter": {"default_timeout_minutes": 20}}) == []
     assert len(review_loop_lint("", {})) == len(REVIEW_LOOP_RULES) + 1 and review_loop_lint(" ".join(REVIEW_LOOP_RULES), {"waiter": {"default_timeout_minutes": 10}}) != []
+    rl, lr = "Slack: post it — no approval wait.", "skills/run-pipeline/loop-rules.md"
+    ok = {lr: "A Slack post never waits for approval. Jira comment waits for approval."}
+    assert slack_gate_lint(rl, ok) == [] and slack_gate_lint("", ok) != [] and slack_gate_lint(rl, {lr: "x"}) != []
+    for bad_text in ("a Jira/Slack draft that waits for the user's approval", "every Jira and Slack post stays the user's", "never posts to Jira or Slack without the user's approval", "Never auto: any Jira/Slack post"):
+        assert slack_gate_lint(rl, {lr: ok[lr], "skills/run-pipeline/SKILL.md": bad_text}) != [], bad_text
+    assert slack_gate_lint(rl, {lr: ok[lr], "skills/run-pipeline/SKILL.md": "never posts a Jira comment the user has not approved; Slack posts of /pr go out"}) == []
     assert report_style_lint("---\n---\n# t\n\n" + REPORT_STYLE_MARK + "\n> x") == [] and report_style_lint("# t\nbody") != []
     assert report_style_lint("\n" * 40 + REPORT_STYLE_MARK) != []
     assert browser_lint("verify", "") != [] and browser_lint("x", "uses Playwright") != [] and browser_lint("x", "uses Playwright " + both) == []
@@ -268,6 +289,7 @@ def main():
     lost += review_loop_lint("\n".join((ROOT / "skills/pr" / n).read_text() for n in ("review-loop.md", "decisions-block.md", "per-pr-review.md", "SKILL.md")), json.loads((ROOT / "skills/pr/config.json").read_text()))
     lost += reuse_lint((ROOT / "skills/assign/orca-mode.md").read_text(), texts.get("skills/assign/SKILL.md", ""))
     lost += kiro_route_lint((ROOT / "skills/assign/orca-mode.md").read_text())
+    lost += slack_gate_lint((ROOT / "skills/pr/review-loop.md").read_text(), {str(p.relative_to(ROOT)): p.read_text() for p in sorted((ROOT / "skills/run-pipeline").glob("*.md"))})
     for f in sorted((ROOT / "output-styles").glob("*.md")):
         lost += [f"{f.relative_to(ROOT)}: {o}" for o in output_style_lint(f.read_text())]
     for o in lost:

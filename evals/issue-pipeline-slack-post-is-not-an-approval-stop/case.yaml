@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: issue-pipeline-slack-post-is-not-an-approval-stop
+context:
+  scaffold_script: scaffold.sh
