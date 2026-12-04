@@ -107,7 +107,7 @@ If `SHIPKIT_CONFIG_EXISTS=0`, stop: "Run `/bootstrap` first." Paths that `probe.
   what), data states (empty, many, boundary), plans or capabilities (a feature only some workspaces have), failure/undo paths ("on save error, revert"), permissions
   ("only X can"), value boundaries, and **the inputs it tries or suggests** ("also try X", "e.g. Y", a value in a
   repro step): each such input is a variant even when no row on hand carries it. Only dimensions the text names;
-  don't invent. Each variant is its own check
+  don't invent. **One exception:** an FE requirement that remembers or dedupes state (a skipped repeat call, a cached value, an "already shown" flag) always gets the re-entry dimension, named or not: leave the screen and come back, Clear / Reset, reload, switch source or mode and return, each its own variant with its own evidence file (`${CLAUDE_PLUGIN_ROOT}/references/remembered-state.md` (C)). Each variant is its own check
   (id `<n>.<variant>`) with **its own evidence file**. **A named variant ends only two ways: `PASS` with
   evidence, or `FAIL`.** `UNVERIFIED` is a temporary state of the run — the gate is `INCOMPLETE` — never a final
   row, and never a "not checked" line in the table or in a Jira comment: build the variant (Step 3, "Building a

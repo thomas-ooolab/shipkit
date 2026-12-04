@@ -168,6 +168,7 @@ Per submodule, `PATH` = its path,
   **at most one UI worker drives a browser at a time** (read `uptime` first; two in parallel only when the load is low and the user agrees, with
   the reason in the brief). When a UI worker ends, fails or is stopped, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/cleanup-browsers.sh" <its scratch
   directory>`: stopping a worker does not stop the browsers it opened.
+- **Remembered state:** a task that adds a ref, memo, cache or "already asked" flag: the brief quotes its `lifecycle:` line and requires a test for the `false` → `true` transition of every enable / disable input it has, and one test per reset event of that line for a memo (`${CLAUDE_PLUGIN_ROOT}/references/remembered-state.md` (B)). A test inside one mount covers only the dedupe.
 - **Verify:** run only the tests of the files you changed (`git diff --name-only <default>...HEAD`, generated files left out): Go → the
   packages that hold them; vitest → `vitest related --run <files>`; pytest → the related tests. The whole suite only if the diff touches
   `go.mod`, `package.json`, a lockfile, `tsconfig*`, a test config or a `Makefile`; no build (e.g. `build:stg`) unless the submodule's

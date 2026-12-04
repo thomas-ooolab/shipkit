@@ -18,6 +18,7 @@ Check for:
   bypass, unsafe deserialization.
 - **Multi-tenant scoping** — any query/handler that must be scoped by the tenant key the project's CLAUDE.md names (workspace / org / account id from the auth claims)
   but isn't — a cross-tenant data leak is **blocking**.
+- **Remembered state** — when the diff adds a ref, memo, cache, "already asked" flag or dedupe key, also read every place that resets or clears sibling state of the same owner (grep the setters and the clear / reset functions in the owning component), **including lines the diff did not change**. A reset that does not reach the new state is `blocking`: `file:line` of that reset, naming the state it misses (a source switch that clears the brief but not `lastAsked`).
 - **Key-decisions contradiction** — if the spec's `## Key decisions` are provided and the diff
   contradicts one, flag it. If no spec/decisions provided, ignore this check.
 

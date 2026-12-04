@@ -121,6 +121,7 @@ Draft the plan sections (tier-scaled) from the grounding digest:
 - **`## Key decisions`** — restate verbatim only choices that cite code or a dev's confirmation (a
   ticket's technical suggestion is not one — see Technical-names rule); mark any unresolved fork
   `[not specified — ask before implementing]`.
+- **Remembered state** — a task that adds a ref, memo, cache, "already asked" flag or dedupe key carries `lifecycle: <state> — resets on: <events> — kept on: <events>` in the plan, the events read from the owning component's own clear / reset functions in Step 2. No lifetime in the spec's REQ and none derivable → the task is `blocked on OQ-N`, not drafted on a guess. REQUIRED: read `${CLAUDE_PLUGIN_ROOT}/references/remembered-state.md` (A).
 
 **Source-of-truth gate:** reason about whether the draft contradicts the verified ground truth (real
 signatures, contracts, flow, or a spec Key decision). Resolve a genuine conflict (rework, or escalate

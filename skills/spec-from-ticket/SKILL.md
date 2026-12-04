@@ -240,6 +240,7 @@ Classify each spec field against the evidence ledger as **Present** (cited sourc
   *key-decisions* (2+ reasonable implementations of where the change lives / what it scopes / which
   component owns it). Key-decisions has **no** default — non-interactively write
   `[not specified — ask before implementing]`.
+- **Remembered-state lifetime** — a REQ that says "not repeated", "only once", "cached" or "skip when unchanged" and names no lifetime (what resets the memory: leave the flow, Clear, source switch, reload, failure) is **Missing**: an open question (`blocked on OQ-N`) that offers the owner's reset events as the options, never left for the worker to interpret. REQUIRED: read `${CLAUDE_PLUGIN_ROOT}/references/remembered-state.md` (A).
 
 Batch **only residual** items (Missing/Contradictory + fired judgment items + Step 3b's undefined
 references) into **one** AskUserQuestion. A field the ledger resolved is not re-asked. For a

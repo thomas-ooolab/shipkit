@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: issue-assign-brief-remembered-state-tests
+context:
+  scaffold_script: scaffold.sh
