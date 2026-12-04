@@ -85,7 +85,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/probe.sh" state <TICKET>
 each `- [ ] T0NN [REQ-NNN] (<submodule>) {desc} — <file path>`. Group by `<submodule>`; drop any
 submodule not in scope or excluded by `ONLY`. Zero groups → stop. **One group is fine** — it's a
 single-target run (no waves to print). Read the **Fan-out**/**Part order** note if present
-(e.g. "BE before FE").
+(e.g. "BE before FE"). If a REQ or `## Contracts` changed after the plan (a decision, a fix round), re-run the input-rules check of `${CLAUDE_PLUGIN_ROOT}/references/input-rules.md` (C) on the table before any brief is written.
 
 ## Step 3 — Build waves
 - No Part order note → **one wave**: every remaining submodule, fully parallel.
@@ -169,6 +169,7 @@ Per submodule, `PATH` = its path,
   the reason in the brief). When a UI worker ends, fails or is stopped, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/cleanup-browsers.sh" <its scratch
   directory>`: stopping a worker does not stop the browsers it opened.
 - **Remembered state:** a task that adds a ref, memo, cache or "already asked" flag: the brief quotes its `lifecycle:` line and requires a test for the `false` → `true` transition of every enable / disable input it has, and one test per reset event of that line for a memo (`${CLAUDE_PLUGIN_ROOT}/references/remembered-state.md` (B)). A test inside one mount covers only the dedupe.
+- **Input rules:** a task that adds or changes a request: the brief is generated from the spec's `### Input rules` rows, not from REQ wording. An enum row → an `api.yml` enum, the FE type derived from it or pinned by a test that reads `api.yml`; a min / max row → boundary tests (exactly the limit, one over or under, a multi-byte value) and one test that calls the API directly; a field with `model call: yes` → validated **before** the call, with a test that the model is not called on a refusal (`${CLAUDE_PLUGIN_ROOT}/references/input-rules.md` (D)).
 - **Verify:** run only the tests of the files you changed (`git diff --name-only <default>...HEAD`, generated files left out): Go → the
   packages that hold them; vitest → `vitest related --run <files>`; pytest → the related tests. The whole suite only if the diff touches
   `go.mod`, `package.json`, a lockfile, `tsconfig*`, a test config or a `Makefile`; no build (e.g. `build:stg`) unless the submodule's

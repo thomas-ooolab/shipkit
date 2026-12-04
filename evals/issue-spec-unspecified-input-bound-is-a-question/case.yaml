@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: issue-spec-unspecified-input-bound-is-a-question
+context:
+  scaffold_script: scaffold.sh

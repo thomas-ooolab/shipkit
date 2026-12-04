@@ -39,4 +39,5 @@ The checks stay in the plugin and the token stays off the command line (stdin to
 | Measure a page against a design contract | `scripts/recon-extract.js`, `scripts/recon.sh` |
 | Project facts, state of a ticket (spec, branch, PR) | `bash scripts/probe.sh` |
 | Review delta since the last reviewed sha | `python3 -I scripts/review-delta.py` |
+| Find a limit, enum or constant that lives on one side only between an FE and a BE (api.yml `maxLength` without an enum next to an FE option array; an FE length minimum with no `minLength` or handler check; two constants of one concept with different values); exit 1 on findings | `python3 -I scripts/contract-parity.py --api <api.yml> --fe <files> --be <files>` |
 | Set, clear or show `outputStyle`, or an `env` entry (`--env NAME=VALUE`, `--env NAME --clear\|--show`), in a project's, local or user settings file (other keys kept) | `python3 -I scripts/set-output-style.py` |

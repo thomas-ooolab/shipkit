@@ -61,8 +61,8 @@ Verifies a built change against the spec/contract/concerns and reports a gated r
    except on a local target, where you also write the fixtures a check needs (Step 1, Running targets) and seed a
    test login (Step 2, Browser tool).
    The Part A fidelity measurement stays read-only (navigate + computed styles + screenshot, no form submits).
-   Start no server on your own: when the app isn't running, ask (Step 1) and start it only on the user's yes,
-   through the project's runbook.
+   Start no server on your own: when the app isn't running, ask (Step 1) and start it only on the user's yes
+   (or without a question when the config's `verify.allow_local_restart` is `true`, for the ticket's own slot only), through the project's runbook.
 
 ---
 
@@ -107,7 +107,7 @@ If `SHIPKIT_CONFIG_EXISTS=0`, stop: "Run `/bootstrap` first." Paths that `probe.
   what), data states (empty, many, boundary), plans or capabilities (a feature only some workspaces have), failure/undo paths ("on save error, revert"), permissions
   ("only X can"), value boundaries, and **the inputs it tries or suggests** ("also try X", "e.g. Y", a value in a
   repro step): each such input is a variant even when no row on hand carries it. Only dimensions the text names;
-  don't invent. **One exception:** an FE requirement that remembers or dedupes state (a skipped repeat call, a cached value, an "already shown" flag) always gets the re-entry dimension, named or not: leave the screen and come back, Clear / Reset, reload, switch source or mode and return, each its own variant with its own evidence file (`${CLAUDE_PLUGIN_ROOT}/references/remembered-state.md` (C)). Each variant is its own check
+  don't invent. **One exception:** an FE requirement that remembers or dedupes state (a skipped repeat call, a cached value, an "already shown" flag) always gets the re-entry dimension, named or not: leave the screen and come back, Clear / Reset, reload, switch source or mode and return, each its own variant with its own evidence file (`${CLAUDE_PLUGIN_ROOT}/references/remembered-state.md` (C)). **A second exception:** every input rule the FE enforces (a minimum, a maximum, an option list, an id list it sends) always gets a `client bypass` variant: call the API directly with a value past the rule (below the minimum, above the maximum, outside the enum, a crafted id list) and expect the documented refusal, one evidence file per rule (`${CLAUDE_PLUGIN_ROOT}/references/input-rules.md` (F)). Each variant is its own check
   (id `<n>.<variant>`) with **its own evidence file**. **A named variant ends only two ways: `PASS` with
   evidence, or `FAIL`.** `UNVERIFIED` is a temporary state of the run — the gate is `INCOMPLETE` — never a final
   row, and never a "not checked" line in the table or in a Jira comment: build the variant (Step 3, "Building a
@@ -133,6 +133,7 @@ If `SHIPKIT_CONFIG_EXISTS=0`, stop: "Run `/bootstrap` first." Paths that `probe.
   only when neither can. Name each fixture and how you made it in the evidence, and put the data back afterwards
   unless the next check needs it. On a shared target (staging, a shared dev DB) create nothing without the
   user's yes.
+- **Real model calls:** a check that needs a real model call on the local stack: REQUIRED: read `${CLAUDE_PLUGIN_ROOT}/skills/verify/model-calls.md` and follow it. The key and the local restart are standing approvals in the config `verify:` block and are not asked; the only question is the maximum number of model calls, asked once per ticket; a check past that number is `UNVERIFIED` (never run, never waived).
 
 ## Step 2 — Preflight
 FE checks and Part A need Playwright MCP browser tools (as in `/design-recon` Step 3). Absent → interactive

@@ -193,7 +193,7 @@ re-confirm success from ground truth and append the result + timestamp to the st
   `REQ-NNN` on the running app and saves evidence (FE screenshot, BE request/response and data); when
   `Design gate = on` it also diffs the built UI against `design-contract.md` (responsive included). It needs
   the app/service running (+ Playwright MCP for FE) — if they aren't, `/verify` asks the user to start them
-  and otherwise reports `INCOMPLETE`. One browser agent at a time, and when one ends or is stopped its browsers are cleaned with
+  and otherwise reports `INCOMPLETE`. A check that needs a real model call follows `${CLAUDE_PLUGIN_ROOT}/skills/verify/model-calls.md`: the key and the local restart are standing approvals in the config `verify:` block, the only question is the maximum number of model calls, asked once per ticket when `/verify` needs it with the list of REQs it will cover; no report before that stage lists "verify on the real app", the key, the restart or the budget as an open decision. One browser agent at a time, and when one ends or is stopped its browsers are cleaned with
   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/cleanup-browsers.sh" <its scratch directory>` (`${CLAUDE_PLUGIN_ROOT}/references/browser-agents.md`: stopping an agent does not
   stop its children). On `PASS` → the evidence draft is saved locally (`/verify` Step 6), mark `[x]`, write its `passed @` line and continue; the
   report says nothing about sending it (`/merge` sends it and reports that itself). On `FAILED: N` → without `auto`, **stop** like a review blocker: "verify

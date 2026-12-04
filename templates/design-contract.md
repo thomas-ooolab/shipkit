@@ -50,6 +50,10 @@ parentheses means the snap was inexact (`exact:false`) or vision-estimated (`app
 <!-- Icons/SVGs (inline markup or name), images (URL / dimensions). "None" if none. -->
 - {icon/image → source}
 
+## Input controls
+<!-- One line per input control the design draws + the constraint questions its type implies (references/input-rules.md B). "None" if no input. -->
+- {control — type — min / max / unit / values / where the value goes — drawn in design, server rule unspecified | not drawn | signed exception: reason}
+
 ## Behavior notes
 <!-- Non-token behavior the mockup implied: transitions/animation, conditional rendering, empty/loading
      states, focus order. "None observed" if the artifact showed none (common for screenshot tier). -->

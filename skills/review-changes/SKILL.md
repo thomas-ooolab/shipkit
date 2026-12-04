@@ -77,6 +77,7 @@ If no spec: note "Drift check skipped — no spec on file."
 
 ## Step 3 — Three-pass parallel review
 Read each affected submodule's `CLAUDE.md` (and the root `CLAUDE.md`) → `PROJECT_CLAUDE`.
+When the diff touches both an FE and a BE submodule and an API contract file, first run `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/contract-parity.py" --api <the contract file> --fe <changed FE files> --be <changed BE files>` (no model). Its lines are findings as they stand and go to `infra-ops-reviewer` with the diff; `blocking` when the schema or endpoint is new in the diff (`${CLAUDE_PLUGIN_ROOT}/references/input-rules.md` (E)).
 In a **single message**, dispatch all three bundled agents (parallel), passing the combined diff
 (tagged per submodule), `PROJECT_CLAUDE`, and the spec's `## Key decisions` when present:
 - `Agent(subagent_type: "correctness-security-reviewer")`

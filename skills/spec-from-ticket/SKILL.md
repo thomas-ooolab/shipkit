@@ -261,7 +261,7 @@ Populate **every** field of `${CLAUDE_PLUGIN_ROOT}/templates/spec.md`:
 - **Key decisions** — confirmed structural choices verbatim, or `[not specified — ask before implementing]`.
   Technical choices cite the code they rest on, or the dev who confirmed them; a ticket's technical
   suggestion appears only as `ticket suggested X → <adopted | replaced by Y> (verified in <file>:<line>)`.
-- **Contracts** — cross-service interface changes, else "None".
+- **Contracts** — cross-service interface changes, else "None". A new or changed request with a user-supplied field also gets `### Input rules`: one row per field (required, min, max, unit, enum values, FE gate, api.yml, handler, model call, source). An input the ticket mentions without a min, a max or an enum list gets a row `unspecified` and an open question for the PO in business language ("what is the longest brief a manager may write?"), `blocked on OQ-N`, never a number the spec picks; the design's rows (`/design-recon` `## Input controls`) join the table. REQUIRED: read `${CLAUDE_PLUGIN_ROOT}/references/input-rules.md` (A).
 - **Edge cases**, **Open questions** — record every AskUserQuestion answer here as Q→A.
 - Leave **Plan**/**Tasks** as template stubs — `/plan-deep` fills them.
 

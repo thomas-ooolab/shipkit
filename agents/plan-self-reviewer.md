@@ -18,6 +18,7 @@ Check for:
   first? Is the order pinned?
 - **Scope creep** — tasks broader than the spec requires; over-broad refactors.
 - **Testability** — is there a test task per behavior change?
+- **Input rules and cost** — in the spec's `### Input rules` table, `blocking`: a row with an FE rule and no api.yml / handler rule (unless it says `FE only: <reason>`); a fixed option list whose api.yml field is a free string; a field that flows into a model call with no min and max; a length with no unit; a value with no source. Two numbers for one field in the plan or spec are `blocking`. In `## Plan`, a missing cost and growth line (one per AI call, one per new table or job) is `blocking`.
 
 Return ONLY a JSON array (or `[]` if the plan is sound), nothing else:
 

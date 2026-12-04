@@ -208,7 +208,9 @@ captured region and state at every breakpoint (tag/role, text, full computed sty
 (titles, labels, buttons, placeholders, empty states) is recorded **verbatim**, capitalisation included. The header's `artifact:` keeps the html
 path or url so `/verify` can serve the design again for its 1-to-1 diff (Part A3); a contract without a servable artifact says so there.
 
-## Step 5b — Fidelity and placement (up front, next to the State matrix)
+Add a `## Input controls` section (the template has it): one line per input control the design draws (text field, dictation button, chips or select, file picker, counter or hint), each with the constraint questions its type implies (text: minimum, maximum, unit, paste, dictation, IME; chips / select: the full value list, default, empty; file: types, size, count; every control: where the value goes: model, database, storage). A rule the design **draws** (a minimum hint, a disabled-until state, a fixed chip list) is a row `drawn in design, server rule unspecified`: a business rule to confirm, not an automatic server spec and not FE-only by default. A rule it does **not** draw (no maximum) is a row `not drawn`. Each such row that reaches the server gets an Open Question tagged `[design-omission]` like Step 5b's (the next free `OQ-N`, none twice) and feeds the spec's `### Input rules` table. A bound that comes from cost or security is decided on the server first and the UI adopts it; the design does not draw it, so it is recorded here as a signed exception; a presentation-only element (a counter, a hint, a typing animation) stays in the FE. REQUIRED: read `${CLAUDE_PLUGIN_ROOT}/references/input-rules.md` (B).
+
+
 Surface prototype-vs-reality problems **now**, not at `/verify`. Reuse
 `.shipkit/evidence/<TICKET>/current-behaviour.md` + `current/*.png` (same folder) when `/spec-from-ticket` Step 3c wrote them;
 otherwise run that step's items 1–2 for the screens this design draws (read-only browser, no submits).

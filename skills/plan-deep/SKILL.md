@@ -122,6 +122,9 @@ Draft the plan sections (tier-scaled) from the grounding digest:
   ticket's technical suggestion is not one — see Technical-names rule); mark any unresolved fork
   `[not specified — ask before implementing]`.
 - **Remembered state** — a task that adds a ref, memo, cache, "already asked" flag or dedupe key carries `lifecycle: <state> — resets on: <events> — kept on: <events>` in the plan, the events read from the owning component's own clear / reset functions in Step 2. No lifetime in the spec's REQ and none derivable → the task is `blocked on OQ-N`, not drafted on a guess. REQUIRED: read `${CLAUDE_PLUGIN_ROOT}/references/remembered-state.md` (A).
+- **Input rules** — complete the spec's `### Input rules` table: every row has a unit for a length and a **source** (`ticket`, `PO comment <id>`, `measured`, `design`, `planner assumption`). **The planner never invents a bound:** a bound with no source is a decision, so it is either a question (`blocked on OQ-N`) or listed under `## Key decisions` as a `planner assumption` and shown to the user at the end of Step 5. A REQ or `## Contracts` edited after the spec reached `planned` (a user decision, a fix round that adds a field) re-runs this check before the next task is briefed. REQUIRED: read `${CLAUDE_PLUGIN_ROOT}/references/input-rules.md` (C).
+- **Cost and growth ledger** — in `## Plan`, one line per AI call (tier, maximum input, calls per user action, limit class, worst-case cost, `not measured` where true) and one line per new table or job (rows and bytes per owner, retention, the bound on the total); a task that moves rows out of an existing cap re-derives the total bound in the same step.
+
 
 **Source-of-truth gate:** reason about whether the draft contradicts the verified ground truth (real
 signatures, contracts, flow, or a spec Key decision). Resolve a genuine conflict (rework, or escalate
@@ -205,6 +208,8 @@ Gate (skip when `AUTO=true`): AskUserQuestion
 `["Write this plan into <SPEC>?", "Write it", "Discuss/edit first", "Cancel"]`.
 On **Write it**: replace those sections in `spec.md`, set frontmatter `status: planned`. On
 **Discuss/edit**: refine and re-show. On **Cancel**: leave the spec untouched, report.
+
+Before the gate, list every `planner assumption` of the input-rules table (field, value, why) so the user decides on it.
 
 After writing, if any reference stayed `[UNVERIFIED]`, list them. If `## Key decisions` still has
 `[not specified — ask before implementing]`, say so — it must be resolved before `/run-pipeline`.

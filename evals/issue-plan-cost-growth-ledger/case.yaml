@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: issue-plan-cost-growth-ledger
+context:
+  scaffold_script: scaffold.sh

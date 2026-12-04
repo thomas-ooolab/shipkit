@@ -38,6 +38,11 @@ status: draft        # draft | planned | in-progress | shipped
 <!-- Only if a cross-service interface changes. Otherwise "None". -->
 - {new/changed endpoint, request/response shape, or shared type}
 
+### Input rules
+<!-- One row per user-supplied field of a new/changed request (references/input-rules.md). "None" if no request changes. -->
+| field | required | min | max | unit | enum values | FE gate | api.yml | handler | model call | source |
+|---|---|---|---|---|---|---|---|---|---|---|
+
 ## Tasks
 <!-- Filled/expanded by /plan-deep. Per submodule, dependency-ordered, each task tagged with its target. -->
 ### {submodule-a}

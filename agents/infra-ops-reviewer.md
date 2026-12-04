@@ -22,6 +22,7 @@ Check for:
   bind parameters in an `IN (...)` list (65535 on Postgres), a request or payload size, a timeout, a
   batch size. `blocking` when the ceiling is reachable with growth; name the limit and the size that
   reaches it in `finding`.
+- **Contract parity** (FE and BE in the diff) — list every FE constraint (readiness gate, length comparison, option array, sentinel) and every BE constraint (api.yml, handler); one on a single side is a finding. Every FE option array needs an api.yml enum; every request field that reaches a model call needs min and max, and validation must come before the call; two constants of one concept with different values are a finding. When one finding of the class appears, list **every** instance in the diff. `blocking` when the schema or endpoint is new in the diff. Lines from `scripts/contract-parity.py` are passed to you: keep them.
 
 Return ONLY a JSON array (or `[]`):
 

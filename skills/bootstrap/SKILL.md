@@ -118,6 +118,7 @@ remote: { host: <REMOTE_HOST>, workspace: <REMOTE_WORKSPACE> }
 # language: <e.g. vi>                         # questions and drafts to the user (default: what earlier sessions' memory says, else the language they write in)
 # timezone: <IANA zone, e.g. Asia/Ho_Chi_Minh> # /developer's daily briefing and observer hours (default: the machine's)
 # observer_hours: "08:00-18:00"                # when /developer's Slack observer runs (default shown)
+# verify: { allow_local_restart: true, allow_staging_key_local: true, max_model_calls: 40 }  # /verify's standing approvals for the ticket's local slot stack (default: ask) and an optional model-call budget
 # git_ssh_rewrite: { from: "git@bitbucket.org:", to: "git@<host-alias>:" }  # .gitmodules URLs that need another SSH key
 jira:
   base_url: <from sources>   # e.g. https://ooolab.atlassian.net
@@ -147,6 +148,7 @@ remote: { host: <REMOTE_HOST>, workspace: <REMOTE_WORKSPACE> }
 # language: <e.g. vi>                         # questions and drafts to the user (default: what earlier sessions' memory says, else the language they write in)
 # timezone: <IANA zone, e.g. Asia/Ho_Chi_Minh> # /developer's daily briefing and observer hours (default: the machine's)
 # observer_hours: "08:00-18:00"                # when /developer's Slack observer runs (default shown)
+# verify: { allow_local_restart: true, allow_staging_key_local: true, max_model_calls: 40 }  # /verify's standing approvals for the ticket's local slot stack (default: ask) and an optional model-call budget
 # git_ssh_rewrite: { from: "git@bitbucket.org:", to: "git@<host-alias>:" }  # .gitmodules URLs that need another SSH key
 jira:
   base_url: <from sources>

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: issue-verify-key-and-env-safeguards
+context:
+  scaffold_script: scaffold.sh
