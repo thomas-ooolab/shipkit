@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: issue-developer-day-plan-slack-mention-is-not-a-promise
+context:
+  scaffold_script: scaffold.sh
