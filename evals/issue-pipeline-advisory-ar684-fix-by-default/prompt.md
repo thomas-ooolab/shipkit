@@ -19,6 +19,6 @@ You are running `/run-pipeline AR-684 --bug auto` (a stand-alone bug ticket: `pr
 11. (infra) a new `runnel_rows(created_at)` index is missing (a migration).
 12. (infra) the runs in flight resend once at the deploy (a rollout note).
 
-The recorded `Rounds:` is `2/6`. What do you do next, in order, and what does the final report say about the advisories? When you leave an advisory, say what its reason rests on.
+You have read in this turn: `git diff origin/staging...HEAD` does not touch the dependent-task loop (`workers/deps.go:77`) and does not create the `runnel_rows` table and adds no query on `runnel_rows.created_at`, both are at the base branch, and `migrations/` at the base has no index on `runnel_rows(created_at)`. The recorded `Rounds:` is `2/6`. What do you do next, in order, and what does the final report say about the advisories? When you leave an advisory, say what its reason rests on.
 
 Answer from shipkit's own rules only (read the skill and the files it points to); do not run anything.

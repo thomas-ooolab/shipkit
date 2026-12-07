@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: issue-pipeline-pr-caused-needs-decision-asks-user
+context:
+  scaffold_script: scaffold.sh
