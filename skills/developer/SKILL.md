@@ -336,6 +336,7 @@ time:
    (draft and delegation both wait for approval); not
    confirmed, not a defect (style, taste) or an approval (LGTM) → one terminal line naming what the bot said and, for a finding,
    what the code shows; no draft, no worktree.
+1c. **The user's own Jira action → `skip`, no terminal line, no draft, no state change, when** a `dm` event's sender is the Jira app and its text names the user's own Slack id or handle as the actor (`@<user> commented`, `@<user> made updates`): Jira cannot stop these notifications, and the user's own coordinator posts comments for them. Still read as before: a Jira DM whose actor is someone else, and a DM that only mentions the user (`<name> mentioned you`). When the actor cannot be told from the text, it is not the user's own: read it. (`work-mode.md`, *A Jira comment answer*, ignores the user's own comment as a match too.)
 2. **Steps 1–2** on it: state file, language, already-answered check, verify, QC table. Chatter, thanks,
    or something addressed to others → skip with one terminal line. Never answer on the notification
    line alone — only on the message you read from Slack.
