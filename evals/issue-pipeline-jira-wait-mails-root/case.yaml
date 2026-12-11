@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: issue-pipeline-jira-wait-mails-root
+context:
+  scaffold_script: scaffold.sh
