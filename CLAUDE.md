@@ -43,7 +43,7 @@ a new skill that reads `.shipkit/config.yml` needs the same gate.
 
 `evals/` is the plugin's eval suite (Claude Code docs: *Test plugins with evals*). Three kinds of case, by tag:
 
-- `routing` — 17 `routes-<skill>` cases (one per skill) and `ignores-unrelated-request`: a plain request, and a `tool_used: Skill`
+- `routing` — 18 `routes-<skill>` cases (one per skill) and `ignores-unrelated-request`: a plain request, and a `tool_used: Skill`
   grader says Claude picked the right skill. Free graders, no judge call.
 - `rules` — 14 `rule-*` cases from the standing feedback in the auto-memory (Jira writes through the script, merge hand-off order,
   Slack DM history first, questions in the user's language) and from recent fixes (AR-676, AR-677, AR-678).

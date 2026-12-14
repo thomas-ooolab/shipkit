@@ -22,6 +22,7 @@ run "pipeline-status-guard hook"        python3 -I hooks/pipeline-status-guard.p
 run "hooks.json is valid JSON"         python3 -I -c "import json; json.load(open('hooks/hooks.json'))"
 run "jira-comment.py"                   python3 -I scripts/jira-comment.py --self-test
 run "review-delta.py"                   python3 -I scripts/review-delta.py --self-test
+run "find-shipkit-terminal.py"          python3 -I scripts/find-shipkit-terminal.py --self-test
 run "set-output-style.py"               python3 -I scripts/set-output-style.py --self-test
 run "notify-desktop.py"                 python3 -I scripts/notify-desktop.py --self-test
 run "next-workday.py"                   python3 -I scripts/next-workday.py --self-test

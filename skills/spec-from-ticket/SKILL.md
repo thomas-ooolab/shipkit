@@ -2,6 +2,7 @@
 name: spec-from-ticket
 description: "Use when a Jira ticket (or Bitbucket PR) has no spec yet, or the spec must be rebuilt from the ticket's description, comments, linked tickets and attachments. Writes specs/NNN-slug/spec.md. Not for triaging tickets or planning. Trigger: /spec-from-ticket <jira-ticket | bitbucket-pr-url>"
 argument-hint: "<jira-ticket | bitbucket-pr-url>"
+user-invocable: false
 ---
 
 # shipkit · spec-from-ticket
@@ -57,7 +58,7 @@ only after every clarifying question is answered. Does **not** create branches (
 
 ## Bounded scope
 Extracts a spec from an existing ticket. It does **not**: triage/transition tickets, create branches
-or PRs, or produce the implementation plan (run `/plan-deep --ticket <ticket>` after this). Redirect
+or PRs, or produce the implementation plan (`/run-pipeline <ticket>` runs `/plan-deep` after this). Redirect
 if asked.
 
 ## Write surface (the ONLY things written)
@@ -311,8 +312,7 @@ Spec:    specs/NNN-<slug>/spec.md  (N requirements; M [UNVERIFIED]/[not specifie
 Open Qs: specs/NNN-<slug>/open-question.md  (K blocking)   — or "none"
 Cross-check: <n> ticket-conflict, <m> spec-vs-code, <k> unchecked  (.shipkit/evidence/<TICKET>/cross-check.md)   — or "skipped: no requirement with a claim of kind (a), (b) or (c)"
 Reporter: <displayName> (<accountId>) → spec frontmatter reporter_account_id   (or: empty — <reason>)
-Next:    /design-recon <mockup> --ticket <ticket>   (UI ticket with a mockup: it can answer some Open Qs), then /clarify <ticket>   (if Open Qs > 0 — those block a sound plan)
-         then /plan-deep --ticket <ticket>   then   /run-pipeline <ticket>
+Next:    /run-pipeline <ticket>   (it runs /design-recon for a UI ticket with a mockup, stops at /clarify <ticket> while Open Qs > 0 — those block a sound plan — then runs /plan-deep)
 ```
 
 ## Gotchas

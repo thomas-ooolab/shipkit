@@ -31,7 +31,7 @@ also a standalone command — this is a convenience orchestrator, not a hard req
 
 ## Bounded scope
 This orchestrates; it does not implement, review, or edit code itself. Any write to Slack or Jira goes through the plugin's scripts, never an MCP write tool (`${CLAUDE_PLUGIN_ROOT}/references/write-through-scripts.md`). If asked to "just build it"
-with no spec, redirect: "Run `/spec-from-ticket <ticket>` first, then `/run-pipeline <ticket>`."
+with no spec, redirect: "Run `/run-pipeline <ticket>` — it writes the spec first."
 
 ## Write surface (the ONLY things the orchestrator writes directly)
 1. `.shipkit/pipeline-<ticket>.md` — stage state, appended after each stage.
@@ -135,7 +135,7 @@ Poller: <a wait the state files below do not show, e.g. Bitbucket pipelines for 
 ```
 **`Status:` / `Next:` and the `  - detail:` line.** The `/stages` pane shows them as written, so rewrite them after every stage and **before every stop**:
 `waiting-user` at a gate (clarify, implement, merge, or an approval the dispatched skill waits for) with what it waits on (the pane draws this text under the next unfinished stage, so write it about that stage), `failed` with the reason (the
-same one `pipeline-failure-<ticket>.md` holds), `running` while a stage is dispatched, `done` when the last stage is. `Next:` is Step 5's `Next:` line — one concrete step, in your words, because while `Status:` is `waiting-user` the pane's `[ ok ]` button hands it to the Haiku writer as data, puts the drafted message in the prompt box with a fixed check of its condition after it, and sends it after the 3 s countdown, so a condition belongs in the text (`/merge AR-1 once the reviewer signs off`). An
+same one `pipeline-failure-<ticket>.md` holds), `running` while a stage is dispatched, `done` when the last stage is. `Next:` is Step 5's `Next:` line — one concrete step, in your words (the root types it into this terminal: it names only a skill a person can type — `/run-pipeline <ticket>`, `/clarify`, `/assign`, `/pr`, `/merge`, never a `user-invocable: false` skill, which a typed slash refuses), because while `Status:` is `waiting-user` the pane's `[ ok ]` button hands it to the Haiku writer as data, puts the drafted message in the prompt box with a fixed check of its condition after it, and sends it after the 3 s countdown, so a condition belongs in the text (`/merge AR-1 once the reviewer signs off`). An
 optional `  - detail: <counts>` lines (any number, one fact each) indented under a stage line (`3/5 tasks (be 3/3, fe 0/2)`, `verify PASS 4, INCOMPLETE 1`, `2 PRs open, 1 concern`, `1 open question auto-resolved (false premise)` under clarify)
 shows how far inside that stage the run is — only numbers you read from a state file or a command result. A stage that `❌` failed carries its reason
 the same way (`  - detail: /review-changes exited 2 — …`). The branches are the details of the `2 branches` stage — one line per repo, `root  <branch>  <push state>` then `<suffix>  <branch>  <push state>` (`fe  feat/AR-1-x-fe  ✅ pushed`), only branches you read from `probe.sh state`. The push state comes from that repo's `push=` there: `synced` → `✅ pushed`, `ahead:<n>` → `⬆️ <n> unpushed`, `none` → `⚠️ not pushed` (as of the last fetch/push, so re-read it whenever you refresh the file). A repo whose open PR's head equals its `HEAD` is pushed, whatever `push=` says (a detached `HEAD` has no upstream). A detail line carrying `⚠️` or `⬆️` puts a ⚠️ on its stage's row while the stage is closed, so write one on any detail line that shows a problem, and only then. `PRs:` (space-separated `<label>=<url>`: `root` for the parent repo's PR, and for a child PR the submodule's config `suffix` without its dash (`fe`, `be`) — a role the reader recognizes — else the submodule's name), `Evidence:` and `Poller:` are context rows the pane draws when
@@ -152,7 +152,7 @@ what a resume reads to know how many rounds are spent and which PASS is still cu
 
 ## Step 4 — Run pending stages in order (skip completed ones)
 
-Resume from the first incomplete stage. Use the Skill/command dispatch for each. After each stage,
+Resume from the first incomplete stage. Dispatch each stage with the Skill tool (`spec-from-ticket`, `design-recon`, `plan-deep`, `review-changes` and `cross-check` are `user-invocable: false`: a typed `/<name>` is refused, only the Skill tool reaches them). After each stage,
 re-confirm success from ground truth and append the result + timestamp to the state file.
 
 - **Stage 1 — spec** (if `SPEC=none`): dispatch `/spec-from-ticket <ticket>`. Success = the spec predicate holds.

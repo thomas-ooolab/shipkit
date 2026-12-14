@@ -27,7 +27,7 @@ per submodule; adds nothing to the plan itself.
 ## Bounded scope
 Implements code only (ticket mode reads the plan; free-form mode takes the task as given). Does **not** open PRs (`/pr`), review (`/review-changes`), bump submodule refs
 (`/bump-submodule`), or write the plan (`/plan-deep`). If `spec.md` doesn't exist yet, stop: "Run
-`/spec-from-ticket <ticket>` then `/plan-deep <ticket>` first."
+`/run-pipeline <ticket>` first (it writes the spec and the plan)."
 
 ## Write surface (the ONLY things written)
 1. Code in each submodule, restricted to that submodule's task-tagged file paths.

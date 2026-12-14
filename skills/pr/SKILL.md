@@ -82,14 +82,14 @@ parent," read it as "the repo." **`meta-with-submodules`** → the full fan-out 
 frontmatter, its `## Tasks`, or any tag in it; do not stop when none exists; do not warn about its status. Scope comes only
 from git (Step 2). Skip the spec checks below and go to Step 2.
 
-**Standard flow (`BUG` unset).** Locate the spec: `probe.sh state <TICKET>` → `SPEC`. If `none`, stop: "Run `/spec-from-ticket` +
-`/plan-deep` first." Read the spec:
+**Standard flow (`BUG` unset).** Locate the spec: `probe.sh state <TICKET>` → `SPEC`. If `none`, stop: "Run `/run-pipeline <TICKET>`
+first (it writes the spec and the plan)." Read the spec:
 - frontmatter `status` — if not `planned` (or beyond), warn: "Spec status is `<x>`, not `planned` —
-  run `/plan-deep --ticket <TICKET>` first." Proceed only on user confirm.
+  run `/run-pipeline <TICKET>` first (it runs the plan)." Proceed only on user confirm.
 - `## Tasks` — must be present and non-empty. The per-task `(submodule)` tags give the **candidate
   submodules**; Step 2 decides which of them are **affected** (a tag alone does not make a submodule affected). The task
   file paths form each affected submodule's **allowlist**. If Tasks is empty, stop:
-  "Plan has no tasks — run `/plan-deep --ticket <TICKET>`."
+  "Plan has no tasks — run `/run-pipeline <TICKET>`."
 - any `[UNVERIFIED]` / `[not specified — ask before implementing]` left in the spec → stop and tell
   the user to resolve via `/plan-deep` first (a half-specified plan must not ship).
 

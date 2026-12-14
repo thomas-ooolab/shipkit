@@ -2,6 +2,7 @@
 name: design-recon
 description: "Use when a UI ticket carries a visual reference — a screenshot, an HTML file or an auth-gated Claude design link — that the implementation must match. Not for backend work, and not for generating a new design. Trigger: /design-recon <artifact> [--ticket <t>]"
 argument-hint: "<artifact: image path | .html path | design URL> [--ticket <jira-ticket>] [--selector <css>]"
+user-invocable: false
 ---
 
 # shipkit · design-recon
@@ -250,7 +251,7 @@ Placement: <P> regions — <K> ok, <B> mismatched (→ Open Questions [design-om
 Open Qs:   <R> resolved by the design (ticked, listed under ## Resolved by the design) · <H> hinted · <N> new [design-omission]
 States:    <S> in matrix — <C> captured, <G> not in mockup (→ Open Questions) | logic source: <spec|none>
            (screenshot tier: static only — hidden UI flagged as Open Questions)
-Next: /clarify <ticket> if Open Qs remain (the design may have answered some), then /plan-deep → implement, then /verify --ticket <ticket>  to diff the build against this contract.
+Next: /clarify <ticket> if Open Qs remain (the design may have answered some), else /run-pipeline <ticket> (runs /plan-deep) → implement, then /verify --ticket <ticket>  to diff the build against this contract.
 ```
 
 ## How it fits the pipeline

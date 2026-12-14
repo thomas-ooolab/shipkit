@@ -208,6 +208,15 @@ def browser_lint(name, texts):
         return ["drives a browser but does not point at references/browser-agents.md and scripts/cleanup-browsers.sh"]
     return []
 
+def hidden_lint(hidden, texts):
+    """A skill with `user-invocable: false` refuses a typed `/name`: no file sends it with send-when-ready.sh, and run-pipeline keeps the rule that stages go through the Skill tool."""
+    out = [f"{p} types /{h} with send-when-ready.sh, but {h} is user-invocable: false (a typed slash is refused)"
+           for p, t in sorted(texts.items()) for h in sorted(hidden) if re.search(r'send-when-ready\.sh[^\n]*"/' + re.escape(h) + r'\b', t)]
+    rp = texts.get("skills/run-pipeline/SKILL.md", "")
+    if hidden and not ("user-invocable: false" in rp and "Skill tool" in rp):
+        out.append("skills/run-pipeline/SKILL.md lost the rule that user-invocable: false stages are dispatched with the Skill tool")
+    return out
+
 def self_test():
     good = '---\nname: x\ndescription: "Use when a thing. Trigger: /x <t>"\nargument-hint: "<t>"\n---\nbody\n'
     assert lint("x", good) == []
@@ -263,6 +272,10 @@ def self_test():
     assert mention_lint("skills/developer/SKILL.md", "see references/slack-mentions.md") == [] and mention_lint("skills/pr/review-loop.md", "tag the reviewer") != []
     assert mention_lint("references/slack-mentions.md", "slack-dm-history.js --resolve MENTION_ERROR before the draft is shown") == [] and len(mention_lint("references/slack-mentions.md", "--resolve")) == 3
     assert mention_lint("skills/x/SKILL.md", "anything") == []
+    rp = {"skills/run-pipeline/SKILL.md": "dispatch with the Skill tool: user-invocable: false"}
+    assert hidden_lint({"plan-deep"}, rp) == [] and hidden_lint(set(), {}) == [] and hidden_lint({"plan-deep"}, {}) != []
+    assert hidden_lint({"plan-deep"}, {**rp, "a.md": 'bash send-when-ready.sh <h> "/plan-deep T-1" 240'}) != []
+    assert hidden_lint({"plan-deep"}, {**rp, "a.md": 'bash send-when-ready.sh <h> "/run-pipeline T-1 auto" 240'}) == []
     print("check-skills: self-test ok")
 
 def main():
@@ -291,6 +304,8 @@ def main():
     lost += reuse_lint((ROOT / "skills/assign/orca-mode.md").read_text(), texts.get("skills/assign/SKILL.md", ""))
     lost += kiro_free_lint({str(q.relative_to(ROOT)): q.read_text() for g in ("skills/*/*.md", "references/*.md", "agents/*.md") for q in sorted(ROOT.glob(g))})
     lost += slack_gate_lint((ROOT / "skills/pr/review-loop.md").read_text(), {str(p.relative_to(ROOT)): p.read_text() for p in sorted((ROOT / "skills/run-pipeline").glob("*.md"))})
+    hidden = {f.parent.name for f in files if f.name == "SKILL.md" and (frontmatter(f.read_text()) or {}).get("user-invocable") == "false"}
+    lost += hidden_lint(hidden, {str(f.relative_to(ROOT)): f.read_text() for f in files})
     for f in sorted((ROOT / "output-styles").glob("*.md")):
         lost += [f"{f.relative_to(ROOT)}: {o}" for o in output_style_lint(f.read_text())]
     for o in lost:

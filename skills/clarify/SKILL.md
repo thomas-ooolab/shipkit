@@ -43,7 +43,7 @@ One more excuse that belongs to this skill:
 3. The PO to tag is `reporter_account_id` in this ticket's `spec.md` frontmatter (written by `/spec-from-ticket`) —
    the only source; don't re-derive it from the ticket and don't copy it into the state file. A spec from before that field
    existed → fall back to `jira.reporter_account_id` in `.shipkit/config.yml` if it has one. Neither → stop and tell the user
-   to run `/spec-from-ticket <ticket>` first.
+   to run `/run-pipeline <ticket>` first (it writes the spec).
    **Every comment this skill posts must @mention that account.** Write `@[Name](<reporter_account_id>)`
    in the draft and post with `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/jira-comment.py" post <TICKET> --file .shipkit/clarify-<ticket>-draft.md` — it sends a real ADF mention (the MCP tool stores mentions as
    plain text, so nobody is notified). The script verifies the mention came back. If `JIRA_URL`/`JIRA_EMAIL`/`JIRA_API_TOKEN` are unset (script exits 3), fall back to `addCommentToJiraIssue` and warn the user that mentions will NOT notify anyone. Exit 5 = posted but a mention didn't land — tell the user (the comment id is still printed).

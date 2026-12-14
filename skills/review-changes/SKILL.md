@@ -2,6 +2,7 @@
 name: review-changes
 description: "Use when a feature branch's changes (local diff, or an open Bitbucket PR with --pr) need review before a PR or a merge. Reports findings only; never fixes. Not for reviewing specs or plans. Trigger: /review-changes [--ticket <t>] [--pr <id>]"
 argument-hint: "[--ticket <jira-ticket>] [--pr <bitbucket-pr-url|id>] [--staged] [--auto]"
+user-invocable: false
 ---
 
 # shipkit · review-changes

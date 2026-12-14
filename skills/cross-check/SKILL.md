@@ -2,6 +2,7 @@
 name: cross-check
 description: "Use when a ticket's requirements say who may see or do what, set a threshold, limit, state or notification, or change an existing feature, and another Jira ticket, an earlier spec or the running code may say something different — before trusting a spec, before planning, or when two screens disagree. With --stage post, also for reconciling a point raised in a discussion with QC, PO or others (a tester comment, a PO answer, a later dated decision) against the spec, the Jira discussion and the code. Raises [ticket-conflict] questions for the PO. Trigger: /cross-check <ticket> [--stage spec|plan|post] [<comment-id>...]. Examples: \"/cross-check AR-526\", \"/cross-check AR-488 --stage post\", \"does this ticket contradict an older one?\""
 argument-hint: "<jira-ticket> [--stage spec|plan|post] [<comment-id>...]"
+user-invocable: false
 ---
 
 # shipkit · cross-check
@@ -77,7 +78,7 @@ Parse `$ARGUMENTS`: ticket → `TICKET`; `--stage` is `spec` (default), `plan` o
 the id of a comment to reconcile, or `description` for the ticket's own description. Run
 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/probe.sh" state <TICKET>` → `SPEC`. `post` → after Step 1b skip
 Steps 2–7: follow **Discussion mode** below (`SPEC=none` is fine there). Otherwise
-`SPEC=none` → stop: "No spec for <TICKET> — run `/spec-from-ticket <TICKET>` first." Read the whole `spec.md`. The Jira project key
+`SPEC=none` → stop: "No spec for <TICKET> — run `/run-pipeline <TICKET>` first (it writes the spec)." Read the whole `spec.md`. The Jira project key
 is the part of `TICKET` before the dash.
 
 ## Step 1b — In-flight inventory (every stage, including `post`)

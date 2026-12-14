@@ -2,6 +2,7 @@
 name: plan-deep
 description: "Use when a ticket has a spec.md and needs a verified implementation plan — Plan, Tasks per submodule, Contracts — before anyone implements. Not for trivial edits. Trigger: /plan-deep --ticket <jira-ticket> [--auto]"
 argument-hint: "--ticket <jira-ticket> [--auto] [<extra scope notes>]"
+user-invocable: false
 ---
 
 # shipkit · plan-deep
@@ -78,7 +79,7 @@ on the repo (not per-submodule), and write tasks **without** `(submodule)` tags 
 order. **`meta-with-submodules`** → the per-submodule flow below.
 
 Find the spec: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/probe.sh" state <TICKET>` → `SPEC=specs/NNN-…`.
-If `SPEC=none`, stop: "No spec for <TICKET> — run `/spec-from-ticket <TICKET>` first." Read the
+If `SPEC=none`, stop: "No spec for <TICKET> — run `/run-pipeline <TICKET>` first (it writes the spec)." Read the
 **whole** spec: Goal, Requirements (REQ-IDs), services/scope, edge cases, any existing Key decisions.
 
 **Tier** (selects rigor): derive from scope —
@@ -223,7 +224,7 @@ Refs:    P resolved · <list any [UNVERIFIED]>
 Review:  N found (M blocking, K advisory)
 Open Qs: <SPEC>/open-question.md  (K new blocking)   — or "none"
 Cross-check: <n> ticket-conflict, <m> spec-vs-code, <k> unchecked   — or "skipped"
-Next:    /run-pipeline <ticket>   (or implement, then /review-changes → /pr)
+Next:    /run-pipeline <ticket>   (it stops at implement; after implementing, re-run it: it runs /review-changes and /verify, then /pr)
          (run /clarify <ticket> first if Open Qs > 0 — blocked tasks can't be implemented yet)
 ```
 If the user wants it, add one Jira comment (post with `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/jira-comment.py" post <TICKET> --file .shipkit/plan-deep-<TICKET>-draft.md`; no mentions needed, so the MCP tool is an acceptable fallback when the script exits 3 — `${CLAUDE_PLUGIN_ROOT}/references/write-through-scripts.md`): "📋 shipkit plan written
