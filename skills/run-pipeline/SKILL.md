@@ -90,7 +90,7 @@ how a PASS is pinned to the code it saw, and the `auto` advance rules; it applie
 |---|---|
 | **spec** | `SPEC=<spec dir>/NNN-…` (not `none`); `spec.md` has at least one `**REQ-` line and every such line carries `*(source:` |
 | **design-recon** *(UI)* | design gate is `off`, or `design-contract.md` exists in the spec dir and every row of its `## Fidelity and placement` table that is not `ok` has its `[design-omission]` item in `open-question.md`, and its `## Coverage` holds a page inventory with no `not compared yet` row |
-| **clarify** *(gate)* | the spec dir has no `open-question.md`, or every unchecked `- [ ]` item in it reads `decided (dev, confirmed …)` |
+| **clarify** *(gate)* | the spec dir has no `open-question.md`, or every unchecked `- [ ]` item in it reads `decided (dev, confirmed …)` (with `building on <default> until <who> answers` when the PO's answer is still owed) |
 | **plan** | frontmatter `status:` is `planned` (or `in-progress` / `shipped`); `spec.md` has no `[UNVERIFIED` and no `blocked on OQ-`; the last `/plan-deep` report line `Review: N found (M blocking, K advisory)` has M = 0 (written to the stage's detail line when it returns; a resume with no such line rests on the first two checks) |
 | **branches** | parent + every affected submodule has `branch=feat/<ticket>-…` |
 | **implement** *(gate)* | every task of `spec.md` `## Tasks` is `- [x]` (`/assign` ticks it after its git audit; by hand, tick it yourself), each affected branch has commits beyond its target, and `dirty=no` |
@@ -171,7 +171,7 @@ re-confirm success from ground truth and append the result + timestamp to the st
   question(s) block a sound plan — run `/clarify <ticket>`, then re-run `/run-pipeline <ticket>`." `/clarify` is a
   long-running loop that waits for the PO and needs the user's approval before each Jira post, so the orchestrator never
   dispatches it, `auto` included (class B: `Status: waiting-user · PO answers`). No file, every item checked, or only
-  `decided (dev, confirmed …)` items left → mark `[x]`. An item `/design-recon` ticked (`[x] … decided (design-recon: …)`) is already out of the way; the stop message lists only the unchecked ones, with their `design hint:` lines.
+  `decided (dev, confirmed …)` items left → mark `[x]`. An item `/design-recon` ticked (`[x] … decided (design-recon: …)`) is already out of the way; the stop message lists only the unchecked ones, with their `design hint:` lines. When the user's go lets the run pass an item whose PO answer is still owed, the item is ticked in the form `decided (dev, confirmed <date>: building on <default> until <who> answers)`, never a bare `decided (dev, confirmed …)`, and the run records the wait without blocking (`loop-rules.md` §13, *A non-blocking wait*).
 - **Stage 1.4 — plan** (spec exists, `status: draft`): dispatch `/plan-deep --ticket <ticket>` (add `--auto` only when
   `AUTO=true`). Success = the plan predicate holds. M blocking review findings → class A (re-dispatch, `AUTO` only; otherwise stop and report them).
   `[UNVERIFIED …]` refs or tasks `blocked on OQ-N` → class C: **stop**, they need an answer — back to Stage 1.2 on the next pass.
