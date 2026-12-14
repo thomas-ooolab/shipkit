@@ -15,8 +15,8 @@ The user calls this right after shipkit did something wrong, **and will not answ
 
 1. **Never ask the user.** Missing fact → read it (this session, the transcript, `.shipkit/` state files, the plugin's files). Still ambiguous → take the likeliest reading and say so in the brief.
 2. **The plugin is on this machine: read it.** Never write "not checked" about a plugin file; `references/answer-with-evidence.md` governs the report.
-3. **Read-only here.** This session edits no plugin file and no project file and posts nothing to Jira or Slack. Its only writes are the brief (one temp file in the session scratchpad) and the one mail or launch of Step 4.
-4. **Mail, never type.** The terminal gets the brief with `ORCA orchestration send`; never `terminal send`, never a poll or wait for the fix (Orca wakes the receiver).
+3. **Read-only here.** This session edits no plugin file and no project file and posts nothing to Jira or Slack. Its only writes are the brief (one temp file in the session scratchpad) and the one mail or worker start of Step 4.
+4. **Mail, never type.** The terminal gets the brief with `ORCA orchestration send`; never `terminal send`, never a poll or wait for the fix (Orca wakes the receiver, and wakes this session when a worker it started reports).
 5. **The brief holds structure, not secrets.** No token, cookie, password or personal data; examples use placeholders (`service-be`, `<ticket>`), as the plugin's own rules require.
 
 ## Step 1 — What happened
@@ -30,7 +30,7 @@ Sources in order: the user's words (`$ARGUMENTS`), this session (the request, th
 | Exit | Meaning | What this skill does |
 |---|---|---|
 | 0 `found` | `HANDLE`, `WORKTREE`, `STATE`, `REPO_PATH` | Step 3, then mail to `HANDLE` |
-| 10 `none` | the repo is in Orca, no claude terminal on it | Step 3, then launch one (Step 4b) |
+| 10 `none` | the repo is in Orca, no claude terminal on it | Step 3, then start a claude worker on the repo with the brief as its task (Step 4b) |
 | 12 `self` | this session is the shipkit terminal | Step 3, then no send: the fix is this session's own work, report the brief's path |
 | 11 `no-repo` / 14 unreachable | Orca cannot place the work | Step 3, no send; report the exact `WHY=` or that the repo is not in Orca (`ORCA repo add --path <shipkit checkout>`) |
 
@@ -49,12 +49,12 @@ Write the brief to a temp file (the Write tool, the session scratchpad) with the
 5. `Cause:` the chain of Step 3 with `file:line` and quotes.
 6. `Fix:` per file, what to change, with the text to paste, in the voice of the file. Nothing project-, person- or language-specific.
 7. `Eval:` the case to add (`evals/<name>/`: a prompt as a user would write it, the rubric with PASS and FAIL conditions), as the repo's `CLAUDE.md` asks.
-8. `Do:` apply the fix and the case in the working tree, bump the version in both `plugin.json` files, run `bash scripts/self-test.sh` until it exits 0, then report to the user of that session. Commit, push and eval runs follow that session's own standing instructions.
+8. `Do:` apply the fix and the case in the working tree, bump the version in both `plugin.json` files, run `bash scripts/self-test.sh` until it exits 0, then report (to the user of that session, or as `worker_done` when you were started as a worker). Commit, push and eval runs follow that session's own standing instructions.
 
 **a. Mail (exit 0).** `ORCA orchestration send --to <HANDLE> --type dispatch --subject "troubleshoot: <symptom, short>" --body-file <brief> --json`. A `recipient_delivery_held` warning is expected while the terminal is working: the mail waits and Orca delivers it. A refusal: do what it prints, send nothing by another route.
 
-**b. Launch (exit 10).** `ORCA worktree create --repo id:<REPO_ID> --name fix-<slug> --no-parent --agent claude --prompt "$(cat <brief>)" --json`. Done when `prompt.outcome` is `journaled` or `handed-to-terminal`.
+**b. Start a worker (exit 10).** `ORCA orchestration worker-start --environment local --spec-file <brief> --worktree new-top-level --repo id:<REPO_ID> --name fix-<slug> --agent claude --task-title "troubleshoot: <symptom, short>" --json`. The brief is the worker's whole task; Orca makes the worktree, starts claude in it and wakes this session with `worker_done` when it ends. Done when the receipt names a Dispatch: report its id and worktree, then end the turn. A failure: do only what the CLI prints (`failedStage`), never re-run it or start a second worker.
 
 ## Step 5 — Report
 
-Result first: where the brief went (handle and worktree, or the launched worktree, or the file path when nothing was sent and why), the root cause in one sentence, the fix in one sentence, the brief's path. No question, no offer. `references/answer-with-evidence.md` applies to every claim.
+Result first: where the brief went (handle and worktree, or the worker's Dispatch id and worktree, or the file path when nothing was sent and why), the root cause in one sentence, the fix in one sentence, the brief's path. No question, no offer. `references/answer-with-evidence.md` applies to every claim.

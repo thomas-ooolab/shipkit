@@ -146,7 +146,7 @@ auto-trigger it by description. Five are **hidden** (`user-invocable: false`, ma
 | Skill | Role |
 |---|---|
 | `/shipkit:help [<use case>]` | **Lost? Start here** — prints the installed shipkit version and drafts step-by-step instructions (which skills, in what order, your ticket filled in, prerequisites, where you must approve) for a use case; `/shipkit:help <skill>` shows one skill. Read-only. |
-| `/troubleshoot [<what went wrong>]` | **Shipkit got it wrong?** Reads the session, traces the cause in the plugin's files and mails a fix brief to the Orca terminal that works on the shipkit repo (launches one when there is none). Asks nothing |
+| `/troubleshoot [<what went wrong>]` | **Shipkit got it wrong?** Reads the session, traces the cause in the plugin's files and mails a fix brief to the Orca terminal that works on the shipkit repo (starts a claude worker on the repo when there is none). Asks nothing |
 | `/fix-permissions` | One-time per-repo — allow the read-only probe so injected context can run |
 | `/bootstrap` | One-time per-project setup → `.shipkit/config.yml` |
 | `/run-pipeline <ticket> [--bug]` | **Everyday skill** — ticket → scope → branches → one lean spec; `--bug` runs the shorter bug-fix flow (`/bugfix` → verify if the spec changed → review → PR → merge); `auto` runs it unattended — bounded fix rounds, and `/merge` only once its preconditions hold (sign-off still at the PR's head, verify current, no held or unfixed real-defect concern, no changed file shared with the target branch, inside the push window); a ticket that stops to wait wakes itself when the awaited event arrives and sends one desktop notice after 4 hours (`skills/run-pipeline/loop-rules.md` §7) |
