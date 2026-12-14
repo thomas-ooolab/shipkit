@@ -20,6 +20,7 @@ a new skill that reads `.shipkit/config.yml` needs the same gate.
 
 ## Writing or editing a skill
 
+- Load `superpowers:writing-skills` (the Skill tool) before the first edit of any file under `skills/`, `agents/` or `references/`, whoever asked for the change — a user, a `/troubleshoot` brief or a worker's task.
 - Frontmatter: `description` starts with "Use when" and names triggering conditions only — never the workflow; at most 1024
   characters; `argument-hint` whenever the Trigger line shows arguments. `scripts/check-skills.py` enforces it.
 - Keep SKILL.md to what every run needs. A long, conditional section (one mode, one flag, one phase) goes in a file next to

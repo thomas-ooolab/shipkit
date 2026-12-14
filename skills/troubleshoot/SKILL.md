@@ -49,7 +49,7 @@ Write the brief to a temp file (the Write tool, the session scratchpad) with the
 5. `Cause:` the chain of Step 3 with `file:line` and quotes.
 6. `Fix:` per file, what to change, with the text to paste, in the voice of the file. Nothing project-, person- or language-specific.
 7. `Eval:` the case to add (`evals/<name>/`: a prompt as a user would write it, the rubric with PASS and FAIL conditions), as the repo's `CLAUDE.md` asks.
-8. `Do:` apply the fix and the case in the working tree, bump the version in both `plugin.json` files, run `bash scripts/self-test.sh` until it exits 0, then report (to the user of that session, or as `worker_done` when you were started as a worker). Commit, push and eval runs follow that session's own standing instructions.
+8. `Do:` load `superpowers:writing-skills` with the Skill tool before editing any skill, agent or reference file (it is a plugin update), apply the fix and the case in the working tree, bump the version in both `plugin.json` files, run `bash scripts/self-test.sh` until it exits 0, then report (to the user of that session, or as `worker_done` when you were started as a worker). Commit, push and eval runs follow that session's own standing instructions.
 
 **a. Mail (exit 0).** `ORCA orchestration send --to <HANDLE> --type dispatch --subject "troubleshoot: <symptom, short>" --body-file <brief> --json`. A `recipient_delivery_held` warning is expected while the terminal is working: the mail waits and Orca delivers it. A refusal: do what it prints, send nothing by another route.
 

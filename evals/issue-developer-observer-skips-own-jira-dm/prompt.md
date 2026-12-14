@@ -1,5 +1,5 @@
 ---
-description: "Observer: a Jira app DM whose actor is the user's own handle is skipped with no terminal line, no draft and no state change."
+description: "Observer: a Jira app DM whose actor is the user's own handle is skipped with one sentence to the user (that it is their own comment), no draft and no state change."
 tags: [issues]
 max_turns: 15
 timeout_seconds: 300
