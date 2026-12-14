@@ -89,7 +89,7 @@ how a PASS is pinned to the code it saw, and the `auto` advance rules; it applie
 | Stage | Passes when |
 |---|---|
 | **spec** | `SPEC=<spec dir>/NNN-…` (not `none`); `spec.md` has at least one `**REQ-` line and every such line carries `*(source:` |
-| **design-recon** *(UI)* | design gate is `off`, or `design-contract.md` exists in the spec dir and every row of its `## Fidelity and placement` table that is not `ok` has its `[design-omission]` item in `open-question.md` |
+| **design-recon** *(UI)* | design gate is `off`, or `design-contract.md` exists in the spec dir and every row of its `## Fidelity and placement` table that is not `ok` has its `[design-omission]` item in `open-question.md`, and its `## Coverage` holds a page inventory with no `not compared yet` row |
 | **clarify** *(gate)* | the spec dir has no `open-question.md`, or every unchecked `- [ ]` item in it reads `decided (dev, confirmed …)` |
 | **plan** | frontmatter `status:` is `planned` (or `in-progress` / `shipped`); `spec.md` has no `[UNVERIFIED` and no `blocked on OQ-`; the last `/plan-deep` report line `Review: N found (M blocking, K advisory)` has M = 0 (written to the stage's detail line when it returns; a resume with no such line rests on the first two checks) |
 | **branches** | parent + every affected submodule has `branch=feat/<ticket>-…` |

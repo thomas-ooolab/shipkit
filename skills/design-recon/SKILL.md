@@ -104,6 +104,7 @@ The `screenshot` tier needs **no** browser and **no** extension.
 1. Try the `file://` LOCATOR from `classify`. If the page has relative assets that don't load, run
    `recon.sh serve <file>` → `SERVE_URL` and use that instead (record `SERVE_PID` to stop later).
 2. `browser_navigate` to it. `browser_resize` to the desktop width first (default 1280×800).
+2a. **Page inventory (mandatory, whatever the root):** first run the extractor once with `rootSelector: "body"` (or the design's app root) at the desktop width and list every top-level region of the screen the design draws (header, tab group, search and filter controls, sort, chips, counts, cards, menus, banners, footers). Then extract the ticket's regions in detail with their own roots (step 3). Record the inventory under `## Coverage` as `region | in ticket scope? | disposition (captured → Region name | out of scope: <reason> | not compared yet → OQ#)`.
 3. Seed options, then extract: `browser_evaluate` to set
    `window.__SHIPKIT_OPTS = { rootSelector: "<--selector or body>", colors: <project colors>, maxNodes: 140 }`,
    then `browser_evaluate` with the **contents of `${CLAUDE_PLUGIN_ROOT}/scripts/recon-extract.js`** as
@@ -203,7 +204,7 @@ Add a `## State matrix` section (from 4a.6): one row per state — `state | sour
 status (captured → Region name | not in mockup → OQ#)`. Every `not in mockup` row must have a matching
 Open Question. A spec with conditionals but a matrix holding only the default state is the same red flag.
 
-Add a `## Coverage` section after it: every state captured, each with its viewport and persona; every state **not** captured or deliberately not
+Add a `## Coverage` section after it: the page inventory of step 2a; every state captured, each with its viewport and persona; every state **not** captured or deliberately not
 drawn, each with its DR / Open Question; and the path of `design-contract.elements.json`, written beside the contract: **every element** of every
 captured region and state at every breakpoint (tag/role, text, full computed style), not only the tokens chosen for the Regions. Static UI text
 (titles, labels, buttons, placeholders, empty states) is recorded **verbatim**, capitalisation included. The header's `artifact:` keeps the html
@@ -218,7 +219,7 @@ otherwise run that step's items 1–2 for the screens this design draws (read-on
 Principle: *the prototype of a feature sits in that feature* — drawn on the real screen where the
 feature lives, starting from it, not parked on another feature's page/tab.
 
-Add a `## Fidelity and placement` section after `## State matrix`, one row per drawn screen/region:
+Add a `## Fidelity and placement` section after `## State matrix`, one row per region of the page inventory (step 2a), in the ticket's scope or not; a region outside the roots is a row too, compared with the real screen like any other. A page-inventory region that is neither captured nor listed with a reason is a failure of this step:
 `region | lives on (real screen, entry point) | drawn on | placement ok? | fidelity (fields/labels/layout/steps match?) | impossible-today? | → OQ#`.
 Every row that is not `ok` gets an Open Question tagged `[design-omission]` (design omission, not a
 dev defect; real-screen screenshot attached by `/clarify`). Never pick a placement for the PO. Step 6 writes each of these into `open-question.md`
@@ -248,6 +249,7 @@ Reference: design-contract.reference.png | <image path>
 Elements:  design-contract.elements.json   (<E> elements across <S> states)
 Captured:  desktop + <breakpoints> | states: <hover/focus…> | click-revealed: <N> regions (<names>)
 Placement: <P> regions — <K> ok, <B> mismatched (→ Open Questions [design-omission])
+Page inventory: <n> regions — <c> captured, <o> out of scope (reason), <q> raised as Open Questions
 Open Qs:   <R> resolved by the design (ticked, listed under ## Resolved by the design) · <H> hinted · <N> new [design-omission]
 States:    <S> in matrix — <C> captured, <G> not in mockup (→ Open Questions) | logic source: <spec|none>
            (screenshot tier: static only — hidden UI flagged as Open Questions)
