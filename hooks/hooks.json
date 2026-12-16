@@ -59,6 +59,15 @@
             "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/scripts/user-language.py\" --hook"
           }
         ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/compact-rules-reminder.py\""
+          }
+        ]
       }
     ]
   }

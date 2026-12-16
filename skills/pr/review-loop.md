@@ -4,6 +4,8 @@
 
 # Phase 2 — Review loop
 
+**Resumed or compacted.** When `.shipkit/pipeline-<ticket>.md` exists (this loop was dispatched by `/run-pipeline`), read `skills/run-pipeline/loop-rules.md` §3, §4, §5 and §7 again before the next tick and before answering the user, as `run-pipeline/SKILL.md` says for its own resume. After the last PR is signed off, do what §4 says (write the `signed-off @` lines; one scoped `/verify … --no-jira` if a verify sha differs from `HEAD`; no `/review-changes`) without asking.
+
 Fixed reviewer for this phase: the Slack user and channel in `skills/pr/config.json` — `slack.bot_reviewer_user_id` (`<reviewer_id>` below), `slack.bot_reviewer_handle`, `slack.bot_review_channel.id` (`<channel_id>`) and `.name` (the review channel). Read them from there once and keep them in the state file; never type them as literals.
 
 ## Posting to Slack (every post in this phase)

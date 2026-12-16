@@ -22,6 +22,8 @@ Two phases, always in order:
 
 Phase 1's report is printed, then Phase 2 starts immediately — no stop in between.
 
+**Resumed or compacted Phase 2:** when `.shipkit/pipeline-<ticket>.md` exists, read `skills/run-pipeline/loop-rules.md` §3, §4, §5 and §7 again before the next tick and before answering the user (`review-loop.md`, top).
+
 > **Cite-sources rule.** Every precondition traces to a confirmed observation: spec `status: planned`,
 > tasks present, branch exists, changed files vs allowlist, Bitbucket PR created/found.
 >

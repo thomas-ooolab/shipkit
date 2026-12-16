@@ -12,6 +12,7 @@
   Prefer the isolated server; if only the `--extension` one is connected, say so and get the user's yes first. Not
   installed → `claude mcp add --scope user playwright -- npx @playwright/mcp@latest --isolated --headless`, then a new session. A connected server that opens a visible window is
   not headless: say so, and use it only with the user's yes.
+- **Behaviour checks are taken at desktop width 1280** (viewport 1280×900) unless the claim is about a narrow layout; the responsive row of Part A is the one that uses 768 and 375. `browser_resize` before the shot, never rely on the tool's default size.
 - **claude-in-chrome only when the user's real Chrome is required:** the page opens only for a logged-in user
   (an auth-walled design link in `/design-recon`, SSO, an extension) or needs the user's own session or cookies.
   Say these risks to the user first: the window also holds their other tabs and bookmarks (private data can leak

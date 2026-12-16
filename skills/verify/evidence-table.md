@@ -27,6 +27,7 @@ data files it embeds are already beside it.
   a DB value, focus order, a measured value, "nothing happened"): a **quoted** excerpt, redacted, the same way a BE row is quoted
   below. The cell carries the content itself, never only a file name.
 - **Whichever kind, a file name alone is never the proof.** The reader must see the content in the cell.
+- **Several widths:** when a check has pictures at several widths, its row embeds the desktop (1280) one; the 768 and 375 pictures go only in the UI/responsive row, or in a row whose claim is about the narrow layout. Before the file is written, every FE row whose claim is something visible (a value, text, label, position, state) has a picture; a text proof in its place is a defect to fix (retake), not a style choice.
 - **BE check →** never a token, credential, real personal data or a raw database dump; the full file stays in
   `.shipkit/evidence/`. **Feature:** a redacted excerpt (method + path, status, the key fields that show the requirement holds).
   **Bugfix:** the observed result in business words ("a Manager is refused another team's rep and sees their own team's"), with
