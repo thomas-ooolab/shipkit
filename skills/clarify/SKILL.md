@@ -59,6 +59,9 @@ them here. Then, before asking the PO business questions:
   question: what the design shows, what the product has today, and "can you draw it on the real
   screen?". Say plainly it's a design omission, not something dev got wrong. Never choose a
   placement for the PO's feature, and say what we build meanwhile.
+- Every `[ticket-premise]` item in `open-question.md` goes out in the same seed, with or without a design, as its own short plain
+  paragraph: what each role sees today, what the ticket adds, "is this wanted, and for whom?", and what we build meanwhile. It is
+  the PO's decision: never walked through with the dev as a technical question, never decided here.
 - Attach the real-screen screenshots from `.shipkit/evidence/<TICKET>/current/` to that comment (open each first: one that was captured below
   scale 1 or whose text cannot be read is retaken at scale 1, never attached — `${CLAUDE_PLUGIN_ROOT}/references/screenshot-scale.md`) with
   `--image <path>:<one-line caption>` (or `![caption](/abs/path.png)` on its own line in the draft).

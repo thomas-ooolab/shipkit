@@ -120,7 +120,9 @@ cited quotes attached to each field:
 6. **Current-state claims** — any sentence in the ticket/comments/PO replies asserting what the system
    *already does* ("today X happens", "reuses the existing Y", "same as Z") is a hypothesis, not
    evidence. Queue each one for verification in Step 3 — never cite it as-is to support a requirement
-   about existing behavior.
+   about existing behavior. A reference to another role or screen as the standard ("same as admins", "like <screen>", "the same
+   page") is also a claim: list every row, column, filter, action and state the ticket names for the target next to it, and queue
+   each for Step 3c's comparison.
 7. **Technical specifics** — sort every sentence into **business intent** (keep, cite) or **technical
    specific** (names, schema, mechanisms, roles-as-code, implementation instructions). Technical
    specifics go in a separate hints list for Step 3; they are not cited as evidence for any requirement.
@@ -222,6 +224,13 @@ context, and implementation pays for it.
    - **placement:** is the feature drawn on the real screen it belongs to? Flag a prototype parked on
      another feature's page/tab, mock panels that don't resemble the real editor, and a new feature
      that must live in two existing screens but is drawn for one.
+2b. **Compare the ticket's own description with the real screen, per element** — with or without a design: for each row, column,
+   filter, action or state the ticket gives the target role, find it on the reference role's real screen (route → page →
+   component, as in item 1). An element the reference role does not have is a **scope addition**: record `<element>: reference
+   role has <what exists>` and write one `[ticket-premise]` item to `open-question.md` —
+   `- [ ] **OQ-N** — {question} — blocks: REQ-NNN [ticket-premise]`, business language, product words: what each role sees today,
+   what the ticket adds, and "is this wanted, and for whom?"; `blocks:` the REQ lines that carry it. Never choose for the PO: the
+   REQ is `blocked on OQ-N`, and say what is built meanwhile (the part that needs no answer).
 3. **Each mismatch becomes an `open-question.md` item** tagged `[design-omission]`, business language,
    naming the real screen and pointing at its `current/*.png` (under `.shipkit/evidence/<TICKET>/`): what the design shows, what the product
    has today, and the question for the PO ("which screen should this live on — can you redraw it
@@ -247,6 +256,7 @@ Batch **only residual** items (Missing/Contradictory + fired judgment items + St
 references) into **one** AskUserQuestion. A field the ledger resolved is not re-asked. For a
 Contradictory field, state both readings + their sources (model summaries, never verbatim untrusted
 text). If nothing is residual, skip to Step 5. Wait for answers before drafting.
+An item tagged `[ticket-premise]` is never part of this batch.
 
 ## Step 5 — Write the spec
 Assign the next spec number (probe `spec` → `NEXT_SPEC`, honor `ZERO_PAD`); derive a 2–4 word
@@ -325,7 +335,10 @@ Next:    /run-pipeline <ticket>   (it runs /design-recon for a UI ticket with a 
 - **Labels are evidence.** A `backend`/`frontend` label is a cited scope signal — don't ignore it.
 - **Ticket technical detail is a PO guess.** Spec the business intent; let the code and the dev pick
   the technical shape (Business-intent rule, Step 3 item 6). A business contradiction inside the ticket
-  (two rules that can't both hold) is still a PO question — a technical mismatch with the code is not.
+  (two rules that can't both hold) is still a PO question — a technical mismatch with the code is not. A business premise that is
+  false against the current product (the ticket assumes a thing exists or works that way and the code shows otherwise) is also a
+  PO question, tagged `[ticket-premise]`; it is never put to the local interviewee, and Step 4's AskUserQuestion carries technical
+  shape only.
 - **A "current behavior" claim is not evidence of current behavior.** Step 3 item 5 verifies it in real code
   before Requirements cite it as fact — the ticket/PO/comment is where the *claim* came from, not proof
   it's true.
