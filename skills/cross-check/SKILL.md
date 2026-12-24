@@ -90,7 +90,13 @@ tracking branch (`staging`/`main`). Reads only (`git fetch` is the one allowed r
   `git worktree list` · `git branch -vv` (no upstream = local-only; `[ahead n]` = unpushed) ·
   `git for-each-ref --format='%(refname:short) %(upstream:track)' refs/heads` ·
   `git log --oneline origin/<target>..<branch>` for each hit ·
-  `git branch -r --no-merged origin/<target>` · open PRs against `<target>` (the host's API/CLI; not reachable → `unchecked`).
+  `git branch -r --no-merged origin/<target>` · open PRs against `<target>` of the parent and each affected submodule:
+  `bash "${CLAUDE_PLUGIN_ROOT}/scripts/bitbucket-api.sh" GET "/repositories/<workspace>/<repo>/pullrequests?q=state%3D%22OPEN%22&pagelen=50&fields=size,values.id,values.title,values.source.branch.name,values.destination.branch.name,values.updated_on"`
+  (credentials: README → *Bitbucket credentials*). Run it before writing any ledger line about PRs. `unscanned` is allowed only with the
+  script's own error line and exit code quoted (`unscanned: open PRs of <repo> — bitbucket-api.sh exit 4: <message>`); "no API read" or
+  "no access" without that line is not a reason. A listed PR whose title or branch names the same entity gets its file list compared
+  (`git diff --name-only origin/<target>...<branch>` after fetching the branch); the ledger says which PRs were compared by files and
+  which by title only.
 - Spec dirs that exist only on unmerged branches: `git ls-tree -d --name-only <branch> specs/` for each
   unmerged branch, diffed against `specs/` on `<target>`; plus anything the project's `CLAUDE.md` flags as "not on
   main". Note number collisions.
@@ -184,7 +190,7 @@ cases of the same `spec.md` — compare **(actor, action, data scope)**, or for 
    - searched: JQL `<exact query>` → <n> hits, read <m>
    - superseded: …
    - in-flight: <ticket/branch> · <location> · <overlap> — or `unscanned: <what>`
-   - unchecked: <source> — <reason>
+   - unchecked: <source> — <the failing command's error line and exit code>
    - cut: <what was dropped by the caps>
    ## Findings
    ### [ticket-conflict] OQ-N — <REQ-ID> — <actor/action/scope in one line>

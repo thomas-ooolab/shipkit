@@ -77,9 +77,9 @@ Run as a model Bash step (resumability depends on this — never trust a prior r
 ```bash
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/probe.sh" state <TICKET>
 ```
-Then, **if Bitbucket creds are available** (`$BITBUCKET_USERNAME` and `$BITBUCKET_APP_PASSWORD` or `$BITBUCKET_API_TOKEN`), check
+Then, **if Bitbucket creds are available** (`$BITBUCKET_USERNAME` and `$BITBUCKET_APP_PASSWORD` or `$BITBUCKET_API_TOKEN`; test it with one `bitbucket-api.sh GET` call, not from memory; its exit 4 means absent), check
 open/merged PRs per affected submodule with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/bitbucket-api.sh" GET "/repositories/<workspace>/<repo>/pullrequests?q=source.branch.name~%22feat/<ticket>-%22%20AND%20state%3D%22OPEN%22"` (and `%22MERGED%22`). The state goes **inside** `q`: Bitbucket ignores a `&state=` parameter whenever `q` is present and returns PRs of every state, so a merged check built on it would count an open PR as merged.
-If creds absent, note "PR state: unknown (no Bitbucket creds) — will rely on local branch state."
+If that call exits 4, note "PR state: unknown (no Bitbucket creds) — will rely on local branch state."
 If Atlassian MCP is connected, read the Jira ticket status.
 
 A stage is **done only when its result predicate holds**, read from a file or a command in this turn — a stage that ran is not a stage that passed.
@@ -168,7 +168,7 @@ re-confirm success from ground truth and append the result + timestamp to the st
   the clarify gate then reads the file as it stands. A re-run later that adds an open question sends the run back to Stage 1.2. The contract is ready **before** plan and implement, so it is the styling brief, not an afterthought.
 
 - **Stage 1.2 — clarify** *(gate)*: if the spec dir has an `open-question.md` with unchecked items, **stop**: "<n> open
-  question(s) block a sound plan — run `/clarify <ticket>`, then re-run `/run-pipeline <ticket>`." `/clarify` is a
+  question(s) block a sound plan — run `/clarify <ticket>`, then re-run `/run-pipeline <ticket>`." **REQUIRED:** Read `${CLAUDE_PLUGIN_ROOT}/references/open-questions-for-the-user.md` and list the unchecked items as it says. `/clarify` is a
   long-running loop that waits for the PO and needs the user's approval before each Jira post, so the orchestrator never
   dispatches it, `auto` included (class B: `Status: waiting-user · PO answers`). No file, every item checked, or only
   `decided (dev, confirmed …)` items left → mark `[x]`. An item `/design-recon` ticked (`[x] … decided (design-recon: …)`) is already out of the way; the stop message lists only the unchecked ones, with their `design hint:` lines. When the user's go lets the run pass an item whose PO answer is still owed, the item is ticked in the form `decided (dev, confirmed <date>: building on <default> until <who> answers)`, never a bare `decided (dev, confirmed …)`, and the run records the wait without blocking (`loop-rules.md` §13, *A non-blocking wait*).
