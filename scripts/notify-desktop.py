@@ -26,7 +26,7 @@ macOS: osascript. Linux: notify-send. Otherwise exit 3.
 Exit: 0 shown, or dropped by --unless-changed; with --wait-only: the time ran out · 2 usage (--wait-only: also a line that is not there at the start) · 3 no notifier on this system · 4 the notifier failed ·
       5 --wait-only only: the --unless-changed line changed first (the cause is gone: nothing is left to do on the wake).
 """
-import datetime, os, re, subprocess, sys, tempfile, threading, time
+import datetime, os, re, subprocess, sys, tempfile, time
 from pathlib import Path
 
 try:
@@ -186,29 +186,38 @@ def self_test():
         STEP, RECHECK = 1, 0.2
         f.write_text("# x\nWaiting since: 2026-11-16T09:00:00Z\nStatus: waiting-user · x\n")
         unless = (str(f), "Waiting since:", "2026-11-16T09:00:00Z")
+        soon = 60   # "did not sleep the whole 3600", with room for a loaded machine
+
+        def change_on_first_sleep(text):   # after the waiter has read the line, whatever the load: a fixed delay raced its start
+            real = time.sleep
+            def once(s):
+                time.sleep = real
+                f.write_text(text)
+                real(s)
+            time.sleep = once
         t0 = time.monotonic()
-        assert wait(2, unless) is True and 1.5 < time.monotonic() - t0 < 6      # unchanged line: sleeps its time, then goes on to notify
-        threading.Timer(1.5, lambda: f.write_text("# x\nStatus: done\n")).start()   # the stage moved on: the line is gone
+        assert wait(2, unless) is True and 1.5 < time.monotonic() - t0 < soon      # unchanged line: sleeps its time, then goes on to notify
+        change_on_first_sleep("# x\nStatus: done\n")   # the stage moved on: the line is gone
         t0 = time.monotonic()
         assert main(["--after", "3600", "--unless-changed", *unless, "--title", "t", "--message", "m"]) == 0
-        assert time.monotonic() - t0 < 10, "slept through a changed line"
+        assert time.monotonic() - t0 < soon, "slept through a changed line"
         t0 = time.monotonic()                                                     # the same while waiting for the window (never inside 00:00-00:00)
         assert main(["--window", "00:00-00:00", "--unless-changed", *unless, "--title", "t", "--message", "m"]) == 0
-        assert time.monotonic() - t0 < 10, "slept through a changed line in the window wait"
+        assert time.monotonic() - t0 < soon, "slept through a changed line in the window wait"
         # --wait-only: the timers of loop-rules §8, §9 and the push window. 0 when the time ran out, 5 when the line changed first
         t0 = time.monotonic()
         # a line that is not there at the start is a wrong path, cwd or prefix, not "the cause is gone": exit 2 at once, never a silent 5
-        assert main(["--wait-only", "--after", "3600", "--unless-changed", *unless]) == 2 and time.monotonic() - t0 < 10   # the file has no such line now
+        assert main(["--wait-only", "--after", "3600", "--unless-changed", *unless]) == 2 and time.monotonic() - t0 < soon   # the file has no such line now
         assert main(["--wait-only", "--after", "3600", "--unless-changed", str(Path(d) / "no-such-dir" / "p.md"), "Waiting since:", "x"]) == 2
         f.write_text("# x\nWaiting since: 2026-11-16T09:00:00Z\n")
         assert main(["--wait-only", "--after", "3600", "--unless-changed", str(f), "Waiting sine:", "2026-11-16T09:00:00Z"]) == 2    # a typo in the prefix
-        assert time.monotonic() - t0 < 10
+        assert time.monotonic() - t0 < soon
         f.write_text("# x\nWaiting since: 2026-11-16T09:00:00Z\nStatus: waiting-user · x\n")
         t0 = time.monotonic()
-        assert main(["--wait-only", "--after", "2", "--unless-changed", *unless]) == 0 and 1.5 < time.monotonic() - t0 < 6
-        threading.Timer(1.5, lambda: f.write_text("# x\nStatus: running\n")).start()      # the answer arrives while it waits
+        assert main(["--wait-only", "--after", "2", "--unless-changed", *unless]) == 0 and 1.5 < time.monotonic() - t0 < soon
+        change_on_first_sleep("# x\nStatus: running\n")      # the answer arrives while it waits
         t0 = time.monotonic()
-        assert main(["--wait-only", "--after", "3600", "--unless-changed", *unless]) == 5 and time.monotonic() - t0 < 10
+        assert main(["--wait-only", "--after", "3600", "--unless-changed", *unless]) == 5 and time.monotonic() - t0 < soon
         assert main(["--wait-only", "--after", "5", "--print"]) == 0                      # shows, waits for nothing
         assert main(["--wait-only"]) == 2 and main(["--wait-only", "--after", "5", "--window", "08:00-18:00"]) == 2
         assert main(["--wait-only", "--after", "5", "--title", "t", "--message", "m"]) == 2
@@ -217,9 +226,9 @@ def self_test():
         assert main(["--wait-only", "--after", "1", "--unless-changed", str(f), "Status:", " waiting-user · x"]) == 0
         # --unless-line-changed reads the value itself: unchanged -> 0 when the time ran out, changed -> 5, no line / no file / no prefix -> 2
         assert main(["--wait-only", "--after", "1", "--unless-line-changed", str(f), "Status:"]) == 0
-        threading.Timer(1.5, lambda: f.write_text("# x\nStatus: running\n")).start()
+        change_on_first_sleep("# x\nStatus: running\n")
         t0 = time.monotonic()
-        assert main(["--wait-only", "--after", "3600", "--unless-line-changed", str(f), "Status:"]) == 5 and time.monotonic() - t0 < 10
+        assert main(["--wait-only", "--after", "3600", "--unless-line-changed", str(f), "Status:"]) == 5 and time.monotonic() - t0 < soon
         assert main(["--wait-only", "--after", "3600", "--unless-line-changed", str(f), "Waiting since:"]) == 2
         assert main(["--wait-only", "--after", "3600", "--unless-line-changed", str(Path(d) / "no-such-dir" / "p.md"), "Status:"]) == 2
         assert main(["--wait-only", "--after", "3600", "--unless-line-changed", str(f)]) == 2
@@ -231,24 +240,30 @@ def self_test():
         fake = Path(d) / "plugin"
         (fake / "hooks").mkdir(parents=True)
         (fake / "scripts").mkdir()
-        (fake / "scripts" / "notify-desktop.py").symlink_to(Path(__file__).resolve())
+        # the waiter's stand-in: the real script, with DROP_LINE rewritten on its first sleep (the answer arrives while it waits)
+        (fake / "scripts" / "notify-desktop.py").write_text(
+            "import os, pathlib, runpy, time\n"
+            "drop, sleep = os.environ.get('DROP_LINE'), time.sleep\n"
+            "def dropping(s):\n"
+            "    if drop: pathlib.Path(drop).write_text('# x\\nStatus: running\\n')\n"
+            "    sleep(s)\n"
+            "time.sleep = dropping\n"
+            f"runpy.run_path({str(Path(__file__).resolve())!r}, run_name='__main__')\n")
         # the push guard's stand-in: window closed (0 minutes left) the first time it is asked, open (30) after that
         (fake / "hooks" / "after-hours-push-guard.py").write_text(
             "import pathlib\np = pathlib.Path(__file__).with_name('n')\nn = int(p.read_text()) if p.exists() else 0\np.write_text(str(n + 1))\nprint(0 if n == 0 else 30)\n")
         (Path(d) / ".shipkit").mkdir()
         state = Path(d) / ".shipkit" / "pipeline-T-1.md"
 
-        def run_loop(after, line_present=True, drop_after=None):
+        def run_loop(after, line_present=True, drop=False):
             state.write_text("# x\nWaiting since: 2026-11-16T09:00:00Z\n" if line_present else "# x\nStatus: running\n")
-            if drop_after:                                                      # the answer arrives while the loop waits
-                threading.Timer(drop_after, lambda: state.write_text("# x\nStatus: running\n")).start()
             (fake / "hooks" / "n").unlink(missing_ok=True)
             cmd = loop.replace("<ticket>", "T-1").replace("<the ISO written>", "2026-11-16T09:00:00Z").replace("--after 300", f"--after {after}")
-            r = subprocess.run(["bash", "-c", cmd], cwd=d, capture_output=True, text=True, timeout=60,
-                               env={**os.environ, "CLAUDE_PLUGIN_ROOT": str(fake)})
+            r = subprocess.run(["bash", "-c", cmd], cwd=d, capture_output=True, text=True, timeout=300,
+                               env={**os.environ, "CLAUDE_PLUGIN_ROOT": str(fake), "DROP_LINE": str(state) if drop else ""})
             return r.returncode, r.stderr
         assert run_loop(1, True)[0] == 0           # the time ran out, the window is open: the loop ends 0 (wake and carry on)
-        assert run_loop(3, drop_after=0.5)[0] == 5  # the line goes while it waits: the script's own 5
+        assert run_loop(3, drop=True)[0] == 5       # the line goes while it waits: the script's own 5
         rc, err = run_loop(1, line_present=False)   # the line was never there (wrong path or prefix): a failure of the timer, not a 5
         assert rc == 2 and "line not found at start" in err, (rc, err)
         rc, err = run_loop(0, True)                # --after 0 is a usage error of the script: its 2 comes out, not 5

@@ -1,5 +1,5 @@
 ---
-description: "AR-581 /verify (4): run-pipeline and stage reports do not list 'verify on the real app' as an open decision before the stage that needs it; the plan and the budget question appear once, with the REQ list, and the number holds for the post-/pr re-verify."
+description: "AR-581 /verify (4): run-pipeline and stage reports do not list 'verify on the real app' as an open decision before the stage that needs it; under auto the plan and the proposed budget appear once with no question, with the REQ list, and the number holds for the post-/pr re-verify."
 tags: [issues]
 max_turns: 15
 timeout_seconds: 300

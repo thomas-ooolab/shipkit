@@ -53,8 +53,10 @@ STUB
   # check <name> <expected exit> <expected RESULT> <was the message sent: yes|no> — reads $tmp/s/{screen,after}.json
   check() {
     local name="$1" want="$2" res="$3" sent="$4" out rc
+    # only not-ready (10) runs into the timeout; every other result ends early and needs room for two reads on a loaded machine
+    local limit=60; [ "$want" = 10 ] && limit=2
     out=$(STUB="$tmp/s" ORCA_CLI_COMMAND="$tmp/orca" SEND_WHEN_READY_POLL=0.1 SEND_WHEN_READY_START=1 \
-          bash "$HERE/send-when-ready.sh" h "/run-pipeline AR-1 auto" 2 2>&1); rc=$?
+          bash "$HERE/send-when-ready.sh" h "/run-pipeline AR-1 auto" "$limit" 2>&1); rc=$?
     local got_sent=no; grep -q -- '--enter --wait-submit 10' "$tmp/s/send.log" 2>/dev/null && grep -q 'run-pipeline AR-1 auto' "$tmp/s/send.log" && got_sent=yes
     if [ "$rc" = "$want" ] && [ "$(echo "$out" | head -1)" = "RESULT=$res" ] && [ "$got_sent" = "$sent" ]; then pass=$((pass+1)); echo "ok    send-when-ready: $name"
     else fail=$((fail+1)); echo "FAIL  send-when-ready: $name (exit $rc want $want, first line '$(echo "$out" | head -1)', sent $got_sent want $sent)"; echo "$out" | sed 's/^/        /' | head -8; fi

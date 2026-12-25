@@ -3,7 +3,7 @@
 > Loaded by SKILL.md only when a check needs a real model call (an endpoint that calls an AI provider) on the ticket's local stack. Nothing here applies to a check that calls no model.
 
 AR-581 asked the user, run after run, for the staging OpenAI key and for a restart of the ticket's local BE, and every report listed "verify on the real app" as a pending decision: the end
-of the pipeline sat in waiting-user for something the user had already decided. The rule now: the key use and the local restart need **no question**. The one question is the **number of
+of the pipeline sat in waiting-user for something the user had already decided. The rule now: the key use and the local restart need **no question**. The one question, outside `auto`, is the **number of
 model calls**.
 
 ## 1. Standing approvals live in config, not in the run
@@ -24,6 +24,8 @@ Before the first real model call, print a proposal and ask for **one number**:
 - the question: "Maximum number of model calls?" Nothing else is asked.
 
 `verify.max_model_calls` in config is the answer given in advance: print the proposal and the number, ask nothing.
+
+Ask for the number at the moment the first real model call is about to run, never earlier (not at the start of `/bugfix`, not at reproduction planning). Under `auto` (`Auto: yes` in `.shipkit/pipeline-<ticket>.md`), when the user has not given a number and config has none, do not ask: print the proposal with the planned calls rounded up to the next ten and go on with that number; the user can change it for later runs.
 
 `/verify` stays inside the number. The results file ends with `model calls: <used>/<allowed>`. A check that would take the total past the number is **UNVERIFIED — model-call budget**:
 never run, never waived, and the gate is `INCOMPLETE` (SKILL.md, Step 5). Only a new number from the user (or config) lets it run.

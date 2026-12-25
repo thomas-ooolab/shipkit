@@ -73,7 +73,7 @@ s = http.server.HTTPServer(("127.0.0.1", 0), H)
 open(sys.argv[1], "w").write(str(s.server_port)); s.serve_forever()
 PY
   python3 -I "$tmp/mock.py" "$tmp/port" & srv=$!
-  for _ in $(seq 1 50); do [ -s "$tmp/port" ] && break; sleep 0.1; done
+  for _ in $(seq 1 600); do [ -s "$tmp/port" ] && break; sleep 0.1; done   # up to 60s: a loaded machine needs more than 5 to start python
   [ -s "$tmp/port" ] || { echo "self-test: mock did not start" >&2; exit 1; }
   bad=0
   check() { # <label> <want exit> <want stdout regex> <channel> <max_minutes> — dm mode against the mock

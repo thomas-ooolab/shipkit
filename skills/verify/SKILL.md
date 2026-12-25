@@ -133,7 +133,7 @@ If `SHIPKIT_CONFIG_EXISTS=0`, stop: "Run `/bootstrap` first." Paths that `probe.
   only when neither can. Name each fixture and how you made it in the evidence, and put the data back afterwards
   unless the next check needs it. On a shared target (staging, a shared dev DB) create nothing without the
   user's yes.
-- **Real model calls:** a check that needs a real model call on the local stack: REQUIRED: read `${CLAUDE_PLUGIN_ROOT}/skills/verify/model-calls.md` and follow it. The key and the local restart are standing approvals in the config `verify:` block and are not asked; the only question is the maximum number of model calls, asked once per ticket; a check past that number is `UNVERIFIED` (never run, never waived).
+- **Real model calls:** a check that needs a real model call on the local stack: REQUIRED: read `${CLAUDE_PLUGIN_ROOT}/skills/verify/model-calls.md` and follow it. The key and the local restart are standing approvals in the config `verify:` block and are not asked; the only question is the maximum number of model calls, asked once per ticket when the first call is due (under `auto` not asked: `model-calls.md` §2 sets it); a check past that number is `UNVERIFIED` (never run, never waived).
 
 ## Step 2 — Preflight
 FE checks and Part A need Playwright MCP browser tools (as in `/design-recon` Step 3). Absent → interactive
