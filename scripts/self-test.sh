@@ -26,7 +26,7 @@ run "review-delta.py"                   python3 -I scripts/review-delta.py --sel
 run "find-shipkit-terminal.py"          python3 -I scripts/find-shipkit-terminal.py --self-test
 run "set-output-style.py"               python3 -I scripts/set-output-style.py --self-test
 run "notify-desktop.py"                 python3 -I scripts/notify-desktop.py --self-test
-run "next-workday.py"                   python3 -I scripts/next-workday.py --self-test
+run "observer-hours.py"                 python3 -I scripts/observer-hours.py --self-test
 run "bugfix-coverage.py"                python3 -I scripts/bugfix-coverage.py --self-test
 run "user-language.py"                  python3 -I scripts/user-language.py --self-test
 run "worktree-clearance.py"              python3 -I scripts/worktree-clearance.py --self-test

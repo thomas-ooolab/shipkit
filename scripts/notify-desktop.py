@@ -2,7 +2,7 @@
 """notify-desktop.py — show a desktop notification, optionally after a delay and only if a state-file line is unchanged.
 
   python3 -I scripts/notify-desktop.py --title T --message M
-  python3 -I scripts/notify-desktop.py --after 14400 --window 08:00-18:00 \
+  python3 -I scripts/notify-desktop.py --after 14400 --observer-hours \
       --unless-changed .shipkit/pipeline-AR-1.md "Waiting since:" "2026-11-16T09:00:00Z" --title T --message M
   python3 -I scripts/notify-desktop.py --wait-only --after 7200 \
       --unless-changed .shipkit/pipeline-AR-1.md "Waiting since:" "2026-11-16T09:00:00Z"
@@ -10,15 +10,16 @@
   python3 -I scripts/notify-desktop.py --self-test
 
 --after S             sleep S seconds first (run it with Bash run_in_background: the task ending is the signal).
---window HH:MM-HH:MM  the notice is only shown inside this window (local time, or SHIPKIT_TZ=<IANA zone>); fired outside it, wait for the next start.
---unless-changed F P V  read file F every minute while sleeping (--after and the --window wait) and once more before notifying: when its line starting
+--observer-hours      the notice is only shown inside the project's observing hours, read by observer-hours.py from the current directory's config when
+                      this starts (`off` = at any time); fired outside them, wait for the next start. A malformed setting exits 2 at once.
+--unless-changed F P V  read file F every minute while sleeping (--after and the --observer-hours wait) and once more before notifying: when its line starting
                       with P no longer reads "P V" (the cause was resolved, the file or the line is gone) exit 0 at once without notifying, so the
                       process ends within about a minute of the change. Used by /run-pipeline: a notice for "Waiting since: <ISO>" is dropped
                       as soon as the stage moved on.
 --unless-line-changed F P  the same, but the value is read from the file when the script starts: the line starting with P as it reads then. The caller never composes
                       the value (a value written with a leading space, `"Status:" " waiting-user"`, once made the script exit 2). The line must be there at the start (as below).
 --wait-only           no notice: just wait --after S (with --unless-changed, as above) and end. A timer that wakes a session without a person:
-                      a blind `sleep` outlives its cause, this one ends within about a minute of it. Takes no --window, --title or --message.
+                      a blind `sleep` outlives its cause, this one ends within about a minute of it. Takes no --observer-hours, --title or --message.
                       The --unless-changed line must be there when it starts (the timer is armed right after the line is written): a missing file,
                       a wrong working directory for a relative path or a wrong prefix exits 2 at once instead of passing for "the cause is gone".
 Title and message are passed to the OS as separate arguments, never put into a shell string, so Jira text in them cannot run anything.
@@ -26,39 +27,20 @@ macOS: osascript. Linux: notify-send. Otherwise exit 3.
 Exit: 0 shown, or dropped by --unless-changed; with --wait-only: the time ran out · 2 usage (--wait-only: also a line that is not there at the start) · 3 no notifier on this system · 4 the notifier failed ·
       5 --wait-only only: the --unless-changed line changed first (the cause is gone: nothing is left to do on the wake).
 """
-import datetime, os, re, subprocess, sys, tempfile, time
+import datetime, importlib.util, os, re, subprocess, sys, tempfile, time
 from pathlib import Path
 
-try:
-    from zoneinfo import ZoneInfo
-except ImportError:  # python < 3.9
-    ZoneInfo = None
+
+def load_hours():
+    """observer-hours.py, loaded by path (`python3 -I` does not put this folder on sys.path)."""
+    spec = importlib.util.spec_from_file_location("observer_hours", Path(__file__).resolve().with_name("observer-hours.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
-def now():
-    tz = os.environ.get("SHIPKIT_TZ")
-    if tz and ZoneInfo:
-        try:
-            return datetime.datetime.now(ZoneInfo(tz))
-        except Exception:
-            pass
-    return datetime.datetime.now()
-
-
-def parse_window(text):
-    a, b = text.split("-")
-    f = lambda s: datetime.time(int(s[:2]), int(s[3:5]))
-    return f(a), f(b)
-
-
-def seconds_to_window(at, start, end):
-    """0 when `at` is inside [start, end), else the seconds until the next start."""
-    t = at.time()
-    if start <= t < end:
-        return 0
-    day = at.date() if t < start else at.date() + datetime.timedelta(days=1)
-    nxt = datetime.datetime.combine(day, start, tzinfo=at.tzinfo)
-    return max(1, int((nxt - at).total_seconds()))
+def seconds_to_open(mod, hours, tz):
+    return mod.seconds_to_open(datetime.datetime.now(tz), hours)
 
 
 def current_value(path, prefix):
@@ -113,8 +95,10 @@ def main(argv):
                 wait_only = True
             elif x == "--after":
                 after = int(a.pop(0))
-            elif x == "--window":
-                window = parse_window(a.pop(0))
+            elif x == "--observer-hours":
+                mod = load_hours()
+                hours, _, tz = mod.load(".")
+                window = (mod, hours, tz)
             elif x == "--unless-changed":
                 unless = (a.pop(0), a.pop(0), a.pop(0))
             elif x == "--unless-line-changed":
@@ -148,7 +132,7 @@ def main(argv):
         return 0
     if window and not dry:
         while True:
-            to_start = seconds_to_window(now(), *window)
+            to_start = seconds_to_open(*window)
             if to_start == 0:
                 break
             if not wait(min(to_start, 3600), unless):
@@ -167,10 +151,6 @@ def main(argv):
 
 
 def self_test():
-    D = lambda h, m=0, day=16: datetime.datetime(2026, 11, day, h, m)
-    s, e = parse_window("08:00-18:00")
-    assert seconds_to_window(D(9), s, e) == 0 and seconds_to_window(D(17, 59), s, e) == 0
-    assert seconds_to_window(D(18), s, e) == 14 * 3600 and seconds_to_window(D(7, 30), s, e) == 1800   # next 08:00
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "pipeline-AR-1.md"
         f.write_text("# x\nWaiting since: 2026-11-16T09:00:00Z\nStatus: waiting-user · x\n")
@@ -201,9 +181,12 @@ def self_test():
         t0 = time.monotonic()
         assert main(["--after", "3600", "--unless-changed", *unless, "--title", "t", "--message", "m"]) == 0
         assert time.monotonic() - t0 < soon, "slept through a changed line"
-        t0 = time.monotonic()                                                     # the same while waiting for the window (never inside 00:00-00:00)
-        assert main(["--window", "00:00-00:00", "--unless-changed", *unless, "--title", "t", "--message", "m"]) == 0
-        assert time.monotonic() - t0 < soon, "slept through a changed line in the window wait"
+        t0 = time.monotonic()                                                     # the same while waiting for the hours to open
+        global seconds_to_open
+        real_open, seconds_to_open = seconds_to_open, lambda *a: 3600
+        assert main(["--observer-hours", "--unless-changed", *unless, "--title", "t", "--message", "m"]) == 0
+        seconds_to_open = real_open
+        assert time.monotonic() - t0 < soon, "slept through a changed line in the hours wait"
         # --wait-only: the timers of loop-rules §8, §9 and the push window. 0 when the time ran out, 5 when the line changed first
         t0 = time.monotonic()
         # a line that is not there at the start is a wrong path, cwd or prefix, not "the cause is gone": exit 2 at once, never a silent 5
@@ -219,7 +202,7 @@ def self_test():
         t0 = time.monotonic()
         assert main(["--wait-only", "--after", "3600", "--unless-changed", *unless]) == 5 and time.monotonic() - t0 < soon
         assert main(["--wait-only", "--after", "5", "--print"]) == 0                      # shows, waits for nothing
-        assert main(["--wait-only"]) == 2 and main(["--wait-only", "--after", "5", "--window", "08:00-18:00"]) == 2
+        assert main(["--wait-only"]) == 2 and main(["--wait-only", "--after", "5", "--observer-hours"]) == 2
         assert main(["--wait-only", "--after", "5", "--title", "t", "--message", "m"]) == 2
         # AR-684: a value composed by hand with a leading space ("Status:" " waiting-user · x") is the same value, not "line not found"
         f.write_text("# x\nWaiting since: 2026-11-16T09:00:00Z\nStatus: waiting-user · x\n")
@@ -232,10 +215,22 @@ def self_test():
         assert main(["--wait-only", "--after", "3600", "--unless-line-changed", str(f), "Waiting since:"]) == 2
         assert main(["--wait-only", "--after", "3600", "--unless-line-changed", str(Path(d) / "no-such-dir" / "p.md"), "Status:"]) == 2
         assert main(["--wait-only", "--after", "3600", "--unless-line-changed", str(f)]) == 2
+        # the Notify command of loop-rules §7, taken from the text: every flag parses, and the hours come from the config of the directory it runs in
+        root = Path(__file__).resolve().parent.parent
+        rules = (root / "skills/run-pipeline/loop-rules.md").read_text().splitlines()
+        notify = next(l for l in rules if "--after 14400" in l).strip().strip("`.").replace("<ticket>", "T-1")
+        (Path(d) / ".shipkit").mkdir()
+        state = Path(d) / ".shipkit" / "pipeline-T-1.md"
+        state.write_text("# x\nWaiting since: 2026-11-16T09:00:00Z\n")
+        config = Path(d) / ".shipkit" / "config.yml"
+        env = {**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, "CLAUDE_PLUGIN_ROOT": str(root)}
+        for text, code in (("observer_hours: off\n", 0), ("observer_hours: 8-18\n", 2)):
+            config.write_text(text)
+            p = subprocess.run(["bash", "-c", notify + " --print"], cwd=d, capture_output=True, text=True, env=env)
+            assert p.returncode == code and ("would notify" in p.stdout if code == 0 else "observer_hours" in p.stderr), (text, p)
         # the push-window loop of loop-rules §7, taken from the text and run for real: it ends with the script's own exit code, so 5 means
         # "the line changed" and nothing else does (a loop that said `|| exit 5` turned a usage error into a silent no-op)
-        root = Path(__file__).resolve().parent.parent
-        doc = next(l for l in (root / "skills/run-pipeline/loop-rules.md").read_text().splitlines() if "closed push window wakes itself" in l)
+        doc = next(l for l in rules if "closed push window wakes itself" in l)
         loop = re.search(r"bash -c '(until .*? done)'", doc).group(1)
         fake = Path(d) / "plugin"
         (fake / "hooks").mkdir(parents=True)
@@ -252,8 +247,6 @@ def self_test():
         # the push guard's stand-in: window closed (0 minutes left) the first time it is asked, open (30) after that
         (fake / "hooks" / "after-hours-push-guard.py").write_text(
             "import pathlib\np = pathlib.Path(__file__).with_name('n')\nn = int(p.read_text()) if p.exists() else 0\np.write_text(str(n + 1))\nprint(0 if n == 0 else 30)\n")
-        (Path(d) / ".shipkit").mkdir()
-        state = Path(d) / ".shipkit" / "pipeline-T-1.md"
 
         def run_loop(after, line_present=True, drop=False):
             state.write_text("# x\nWaiting since: 2026-11-16T09:00:00Z\n" if line_present else "# x\nStatus: running\n")

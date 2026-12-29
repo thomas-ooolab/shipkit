@@ -64,7 +64,7 @@ Runs right after the briefing is printed and the marker written — first run of
 `<KEY>: not continued — <reason>` line, at the first of these that fails (each read that turn, none assumed):
 1. **Mine, by ID** (SKILL.md, *Hard rule: who owns a ticket*): a display name or a cc does not count.
 2. **It has its own Orca worktree and a `.shipkit/pipeline-<KEY>.md`.** A ticket with neither is listed, not started.
-3. **The push window is open:** `python3 -I "${CLAUDE_PLUGIN_ROOT}/hooks/after-hours-push-guard.py" --minutes-left` prints at least 1. Outside it (weekend, before 08:00, from 18:00) nothing is continued: the run's own pushes would be blocked.
+3. **The push window is open:** `python3 -I "${CLAUDE_PLUGIN_ROOT}/hooks/after-hours-push-guard.py" --minutes-left` prints at least 1. At 0 nothing is continued: the run's own pushes would be blocked.
 4. **No blocker** by *Continue a ticket* step 4 — an open question, an unresolved failure, an open PR concern, Jira or PR state that needs a person are all blockers; the reason is that blocker. It is judged from the files alone, so a blocker they show skips the ticket
    with nothing typed.
 
