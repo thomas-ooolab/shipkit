@@ -7,6 +7,7 @@ cat > .shipkit/config.yml <<'EOC'
 # .shipkit/config.yml — fixture for plugin evals
 topology_mode: single-repo
 project: demo
+observer_hours: "08:00-18:00"
 remote: { host: bitbucket.org, workspace: acme }
 jira:
   base_url: https://acme.atlassian.net

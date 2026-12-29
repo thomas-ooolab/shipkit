@@ -7,7 +7,7 @@
 The one place that reads `observer_hours:` and holds its default (DEFAULT below); no skill text repeats either. The setting is looked up in
 `.shipkit/config.yml` of <dir>'s checkout, then of the primary checkout, so a worktree whose config leaves it out follows the project's:
   observer_hours: "HH:MM-HH:MM"   every day from the start to the end, the end not included
-  observer_hours: off             no hours: always open, nothing pauses and no next run is due
+  observer_hours: off             no hours: always open, nothing pauses and no next run is due (the default)
 The zone is `timezone:` of the same files, else SHIPKIT_TZ, else the machine's.
 
 Prints `key: value` lines:
@@ -27,7 +27,7 @@ try:
 except ImportError:  # python < 3.9
     ZoneInfo = None
 
-DEFAULT, DELAY, MONITOR_MS = "08:00-18:00", 3, 30 * 60 * 1000
+DEFAULT, DELAY, MONITOR_MS = "off", 3, 30 * 60 * 1000
 
 
 def git_root(d):

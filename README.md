@@ -289,7 +289,7 @@ shipkit does not install these; a skill that needs one says so and stops when it
 | `JIRA_*`, `SLACK_*`, `BITBUCKET_*` environment variables | see the sections on this page |
 
 Optional per-project settings in `.shipkit/config.yml` (`language`, `timezone`, `observer_hours`, `git_ssh_rewrite`) are
-listed in the template `/bootstrap` writes. `observer_hours` takes `"HH:MM-HH:MM"`, or `off` for no hours: the observer then never pauses, so it does not schedule the next morning's run either (`scripts/observer-hours.py` reads it and holds the default; a worktree without the line follows the primary checkout). Without `language`, the language spoken to you is read from your auto-memory of earlier sessions (`scripts/user-language.py`, announced by a SessionStart hook; `references/user-language.md`).
+listed in the template `/bootstrap` writes. `observer_hours` is `off` by default: the observer never pauses, so it does not schedule the next morning's run either. Set `"HH:MM-HH:MM"` for daily hours (`scripts/observer-hours.py` reads it and holds the default; a worktree without the line follows the primary checkout). Without `language`, the language spoken to you is read from your auto-memory of earlier sessions (`scripts/user-language.py`, announced by a SessionStart hook; `references/user-language.md`).
 
 ## Posting Jira comments
 
@@ -352,11 +352,12 @@ as well: unknown is not "no PR". Same clock and switches as the weekend guard ab
 `SHIPKIT_ALLOW_WEEKEND=1`). Not covered: pushes through an MCP tool, pushes you type in your own terminal, and agents that
 do not load this plugin.
 
-## Push-hours guard
+## Push-hours guard (off by default)
 
-A third `PreToolUse` hook (`hooks/after-hours-push-guard.py`) allows a `git push` only inside working hours, **Monday to Friday**; at any other time it blocks every `git push` the model
-runs, whatever branch or remote (`cd`, `git -C` and `bash -c` are followed). The model may still `git commit`; the user pushes. The window is
-`OPEN_HOUR` / `CLOSE_HOUR` at the top of the file, its only definition (the PR-branch guard still covers PR branches at the weekend); the clock is the machine's local time, or `SHIPKIT_TZ=<IANA zone>`. `SHIPKIT_ALLOW_AFTER_HOURS=1` in Claude Code's
+A third `PreToolUse` hook (`hooks/after-hours-push-guard.py`) can limit `git push` to working hours. It ships **off** (`WINDOW = None` at the top of the file, its only definition): a push is allowed at any time.
+With a `WINDOW` set it allows a `git push` only inside it, Monday to Friday; at any other time it blocks every `git push` the model
+runs, whatever branch or remote (`cd`, `git -C` and `bash -c` are followed). The model may still `git commit`; the user pushes. The PR-branch guard
+covers PR branches at the weekend either way. The clock is the machine's local time, or `SHIPKIT_TZ=<IANA zone>`. `SHIPKIT_ALLOW_AFTER_HOURS=1` in Claude Code's
 environment lifts it for the session. Not covered: pushes through an MCP tool, pushes you type in your own terminal, and agents that do not
 load this plugin. `python3 -I hooks/after-hours-push-guard.py --self-test` checks it.
 

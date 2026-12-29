@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""PreToolUse hook: `git push` is allowed only from 08:00 to 18:00, Monday to Friday — at any other time it is blocked, commit only.
+"""PreToolUse hook: with a WINDOW set, `git push` is allowed only inside it, Monday to Friday — at any other time it is blocked, commit only.
+
+Off by default: WINDOW below is None, so nothing is blocked and --minutes-left prints 9999. The rest of this text is about a WINDOW that is set.
 
 Why: a push late in the evening notifies people (Slack, e-mail, pipelines) after hours. Committing locally stays allowed.
 How: any `git push` in a Bash command (also after `cd`, `git -C`, inside `bash -c`) is blocked, whatever branch or remote.
-Outside the window means before 08:00, from 18:00 on, and all of Saturday and Sunday (pr-branch-guard.py still covers PR branches there).
+Outside the window means before its first hour, from its last hour on, and all of Saturday and Sunday (pr-branch-guard.py still covers PR branches there).
 
 The clock is the machine's local time; set SHIPKIT_TZ=<IANA zone> (e.g. Asia/Ho_Chi_Minh) in the environment Claude Code starts
 in to use another zone. SHIPKIT_ALLOW_AFTER_HOURS=1, set before Claude Code starts (an inline `VAR=1 cmd` does not count),
@@ -11,7 +13,7 @@ lifts the block for that session.
 Not covered: pushes through an MCP tool, and anything the user types in their own terminal.
 
 stdin: the hook JSON (tool_name, tool_input). Exit 0 = allow; exit 2 = block, the reason on stderr goes to the model.
-`--minutes-left` prints how many minutes of today's window remain (0 outside it), for a caller that must not start a push-heavy job near 18:00.
+`--minutes-left` prints how many minutes of today's window remain (0 outside it), for a caller that must not start a push-heavy job near its end.
 Usage: python3 -I after-hours-push-guard.py [--self-test | --minutes-left]
 """
 import datetime, importlib.util, json, os, sys
@@ -27,29 +29,39 @@ def load(name, file):
 common = load("common", "common.py")
 parse_push = load("pr_branch_guard", "pr-branch-guard.py").parse_push
 
-OPEN_HOUR, CLOSE_HOUR = 8, 18  # 08:00 sharp is allowed, 18:00 sharp is already blocked
+WINDOW = None  # None = off. (8, 18) = from 08:00 sharp until just before 18:00, Monday to Friday
+
+def lifted(env):
+    return WINDOW is None or env.get("SHIPKIT_ALLOW_AFTER_HOURS") == "1"
+
+def inside(now):
+    return now.weekday() < 5 and WINDOW[0] <= now.hour < WINDOW[1]
 
 def decide(command, now, env):
     """-> None to allow, else the message to show."""
-    if env.get("SHIPKIT_ALLOW_AFTER_HOURS") == "1" or (now.weekday() < 5 and OPEN_HOUR <= now.hour < CLOSE_HOUR):
+    if lifted(env) or inside(now):
         return None
     for _seg, words in common.segments(command, {"git"} | common.SHELLS):  # shells: segments() looks inside `bash -c '…'`
         if os.path.basename(words[0]) == "git" and parse_push(words):
-            return (f"shipkit after-hours push guard: blocked — `git push` is only allowed {OPEN_HOUR:02d}:00-{CLOSE_HOUR:02d}:00 Monday to Friday "
+            return (f"shipkit after-hours push guard: blocked — `git push` is only allowed {WINDOW[0]:02d}:00-{WINDOW[1]:02d}:00 Monday to Friday "
                     f"(now {now:%A %H:%M}). Commit locally, do not push, and tell the user it is ready to push. "
                     "(The user can lift this for a session with SHIPKIT_ALLOW_AFTER_HOURS=1 in Claude Code's environment.)")
     return None
 
 def minutes_left(now, env):
-    """Minutes until pushes stop being allowed today: 0 outside the window, 9999 when SHIPKIT_ALLOW_AFTER_HOURS=1 lifts it."""
-    if env.get("SHIPKIT_ALLOW_AFTER_HOURS") == "1":
+    """Minutes until pushes stop being allowed today: 0 outside the window, 9999 when there is none or SHIPKIT_ALLOW_AFTER_HOURS=1 lifts it."""
+    if lifted(env):
         return 9999
-    if now.weekday() < 5 and OPEN_HOUR <= now.hour < CLOSE_HOUR:
-        return CLOSE_HOUR * 60 - (now.hour * 60 + now.minute)
+    if inside(now):
+        return WINDOW[1] * 60 - (now.hour * 60 + now.minute)
     return 0
 
 def self_test():
+    global WINDOW
     at = lambda day, h, m=0: datetime.datetime(2026, 10, day, h, m)  # 19 = Mon … 23 = Fri, 24 = Sat
+    for now in (at(21, 3), at(21, 18), at(24, 12)):                            # as shipped: off, any hour of any day
+        assert WINDOW is None and decide("git push", now, {}) is None and minutes_left(now, {}) == 9999
+    WINDOW = (8, 18)                                                           # from here on: what a window does when one is set
     assert minutes_left(at(21, 9, 0), {}) == 540 and minutes_left(at(21, 17, 59), {}) == 1 and minutes_left(at(21, 18, 0), {}) == 0
     assert minutes_left(at(21, 7, 59), {}) == 0 and minutes_left(at(24, 12), {}) == 0 and minutes_left(at(24, 12), {"SHIPKIT_ALLOW_AFTER_HOURS": "1"}) == 9999
     assert at(19, 0).weekday() == 0 and at(23, 0).weekday() == 4 and at(24, 0).weekday() == 5

@@ -117,7 +117,7 @@ remote: { host: <REMOTE_HOST>, workspace: <REMOTE_WORKSPACE> }
 # optional knobs — uncomment to set; every skill that reads one has a default
 # language: <e.g. vi>                         # questions and drafts to the user (default: what earlier sessions' memory says, else the language they write in)
 # timezone: <IANA zone, e.g. Asia/Ho_Chi_Minh> # /developer's daily briefing and observer hours (default: the machine's)
-# observer_hours: "<HH:MM-HH:MM>"              # when /developer's Slack observer runs and desktop notices show; off = no hours (leave it out for the default)
+# observer_hours: "<HH:MM-HH:MM>"              # when /developer's Slack observer runs and desktop notices show; default: off, no hours
 # verify: { allow_local_restart: true, allow_staging_key_local: true, max_model_calls: 40 }  # /verify's standing approvals for the ticket's local slot stack (default: ask) and an optional model-call budget
 # git_ssh_rewrite: { from: "git@bitbucket.org:", to: "git@<host-alias>:" }  # .gitmodules URLs that need another SSH key
 jira:
@@ -147,7 +147,7 @@ remote: { host: <REMOTE_HOST>, workspace: <REMOTE_WORKSPACE> }
 # optional knobs — uncomment to set; every skill that reads one has a default
 # language: <e.g. vi>                         # questions and drafts to the user (default: what earlier sessions' memory says, else the language they write in)
 # timezone: <IANA zone, e.g. Asia/Ho_Chi_Minh> # /developer's daily briefing and observer hours (default: the machine's)
-# observer_hours: "<HH:MM-HH:MM>"              # when /developer's Slack observer runs and desktop notices show; off = no hours (leave it out for the default)
+# observer_hours: "<HH:MM-HH:MM>"              # when /developer's Slack observer runs and desktop notices show; default: off, no hours
 # verify: { allow_local_restart: true, allow_staging_key_local: true, max_model_calls: 40 }  # /verify's standing approvals for the ticket's local slot stack (default: ask) and an optional model-call budget
 # git_ssh_rewrite: { from: "git@bitbucket.org:", to: "git@<host-alias>:" }  # .gitmodules URLs that need another SSH key
 jira:
