@@ -25,7 +25,8 @@ Keep a running `JIRA_NOTE` (what did and didn't happen, and why) for Step 11.
 **Always in this order, never asked about: status, then assignee, then the evidence comment.** Once every PR is `MERGED`, run
 1 (status) → 2–4 (assignee) → 5 (verify the two) → 6 (evidence) one after the other. Do not ask whether to do any of them, whether
 to do them in this order, or for a go-ahead before the comment: the format is agreed and the order is fixed. The only reason to stop
-and ask is a **blocker** — a step that cannot be decided or that errors, each named below.
+and ask is a **blocker** — a step that cannot be decided or that errors, each named below. These three together are the notice
+to the QC that the fixes are on the merge target; no other comment repeats it.
 1. **Transition.** `getTransitionsForJiraIssue` for the ticket, and read its current `status.name`.
    - Config value set and found **by name** → `transitionJiraIssue` with that id.
    - Else the history sample is usable → that status, found **by name** among the transitions → `transitionJiraIssue` with its id.

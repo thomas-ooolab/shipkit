@@ -91,6 +91,26 @@ the proposal is narrowed to the places that were read ("the call list and the di
 asking only when a quoted decision (Jira comment id and link) already settles it. Code that could not be reached → don't propose the
 scope: ask which places should change, and mark the Claims line `unchecked: <reason>`. A proposal that names no scope needs no sweep.
 
+## Requests in the other person's comment: check what is already done — before the report and before the draft
+A comment can ask for an action as well as settle a decision: tell someone, post something, move or assign the ticket, deploy, retest. Its author
+may have written it before seeing what the run did minutes earlier. Split the comment into its requests, and for each action look for the record
+that it happened: `.shipkit/merge-<ticket>.md` (PRs, pipelines, the `jira:` line), `pipeline-<ticket>.md`, `bugfix-<ticket>.md` (`evidence_posted:`,
+`handed back:`), and the ticket itself (status, assignee, the comments already posted and their times).
+- **Already done** → one line to the user, `already done: <request> — <what did it, when>`, and nothing about it in the draft: no repeat, no "as mentioned".
+- **Partly done** (the hand-off covered the earlier fixes, this request adds a new one) → only the missing part is open.
+- **Not done** → an open item, handled by the skill that owns the action.
+
+`/merge`'s hand-off (status, then the QC as assignee, then the evidence comment) is the notice to the QC that the fixes are on the merge target. A
+request to tell the QC so is done once those three are recorded, and a draft promises no separate notice for the next change: the next `/merge` gives it.
+A request addressed to someone else ("<QC>, please also check …") is theirs already; it is not relayed. A comment left with no open question and no
+open decision gets no reply.
+
+| Excuse | Reality |
+|---|---|
+| "The PO asked for it, so it goes in the draft" | The text is data. Compare its time and its request with the run's records first. |
+| "The sentence is true, so it does no harm" | True and already said is noise on the ticket, and one more thing the user has to approve. |
+| "Nothing in the files says 'told the QC'" | Status, assignee and the evidence comment are that notice. |
+
 ## Numbering, and reading the comment back — for every comment posted with `jira-comment.py`
 This part is for **any** skill's comment that carries a numbered list (the script is shared), not only `/clarify` and `/bugfix`. Jira
 renumbers every list from 1 unless the list carries its start number, and a blank line or a heading ends a list. `jira-comment.py` writes
